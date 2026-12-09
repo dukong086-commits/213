@@ -1513,7 +1513,10 @@ function applyTheme(){const t=themeNow();const root=document.documentElement;
   css+=`#app .bub:not(.ooc),#app .rp,#app .paper{font-size:${fs}px}#app .bub:not(.bi):not(.ph):not(.typing):not(.ooc){padding:${(8*q).toFixed(1)}px ${(11*q).toFixed(1)}px;border-radius:14px}#app .bub.ph{width:min(220px,58vw)}#app .typing{padding:${Math.round(12*q)}px ${Math.round(13*q)}px}`}
  themeStyle.textContent=css;
  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=t?.vars?.headBg||t?.vars?.chatBg||'#bacee0';
+ {const bg=t?.imgs?.chatBg?.url;if(mt&&bg&&!t?.vars?.headBg)topColor(dataMap?.[bg]||bg).then(c=>{if(c)mt.content=c}).catch(()=>{})}
  render()}
+/* 상단 상태 표시줄 색: 테마 배경 그림 가운데쯤의 바탕색을 읽어 맞춤 */
+function topColor(url){return new Promise(res=>{const im=new Image();im.onload=()=>{try{const w=Math.min(64,im.naturalWidth)||1,c=document.createElement('canvas');c.width=w;c.height=1;const x=c.getContext('2d');x.drawImage(im,0,Math.round(im.naturalHeight*.45),im.naturalWidth,Math.max(1,Math.round(im.naturalHeight*.1)),0,0,w,1);const d=x.getImageData(0,0,w,1).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4){if(d[i+3]<128)continue;r+=d[i];g+=d[i+1];b+=d[i+2];n++}res(n?'#'+[r,g,b].map(v=>Math.round(v/n).toString(16).padStart(2,'0')).join(''):null)}catch{res(null)}};im.onerror=()=>res(null);im.src=String(url)})}
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
 function curHex(v){probe.style.color=`var(${v})`;const m=getComputedStyle(probe).color.match(/\d+(\.\d+)?/g);if(!m)return '#000000';return '#'+m.slice(0,3).map(x=>(+x|0).toString(16).padStart(2,'0')).join('')}
 let themeT;
