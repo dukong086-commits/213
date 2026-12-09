@@ -81,16 +81,22 @@ self.addEventListener('push', e => {
     } catch (er) { /* 키가 없거나 Gemini가 안 되면 기본 문구로 */ }
     const cfg = (await store.get('data/users/local/config').catch(() => null)) || {};
     const title = (msg && msg.title) || data.title || cfg.ai_name || 'bbo';
-    const body = (msg && msg.body) || data.body || '메시지가 왔어요 ♡';
-    await self.registration.showNotification(title, {
-      body, icon: 'icon-192-v2.png', badge: 'icon-192-v2.png', tag: 'bbo-chat', renotify: true,
-      data: { url: './?from=push' },
-    });
+    // 카톡처럼 말풍선 하나에 알림 하나씩, 조금씩 간격을 두고 보냄
+    const lines = (msg && msg.lines && msg.lines.length) ? msg.lines : [(msg && msg.body) || data.body || '메시지가 왔어요 ♡'];
+    const t0 = Date.now();
+    for (let i = 0; i < lines.length; i++) {
+      if (i) await new Promise(r => setTimeout(r, 1500));
+      await self.registration.showNotification(title, {
+        body: lines[i], icon: 'icon-192-v2.png', badge: 'icon-192-v2.png', tag: 'bbo-' + t0 + '-' + i,
+        timestamp: Date.now(), data: { url: './?from=push' },
+      });
+    }
   })());
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil((async () => {
+    for (const n of await self.registration.getNotifications()) n.close(); // 하나 누르면 나머지 줄도 같이 정리
     const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
     for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
       if (c.url.startsWith(self.registration.scope) && 'focus' in c) { c.postMessage({ type: 'bbo-docs' }); return c.focus(); }

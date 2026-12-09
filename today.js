@@ -154,7 +154,7 @@ async function sunMessage(store, kv, { morning = false, night = false } = {}) {
   await store.set(dk, day);
   const st = (await store.get(BASE + '/state')) || {};
   await store.set(BASE + '/state', { ...st, lastSun: now });
-  return { title: ai, body: lines.join('\n'), photo: c.ai_photo || '' };
+  return { title: ai, body: lines.join('\n'), lines, photo: c.ai_photo || '' };
 }
 
 g.bboToday = { stamp, today, gem, fetchWeather, placeName, refreshDaily, sunMessage, DEFAULT_PLACE, ranksFor };
