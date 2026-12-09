@@ -208,7 +208,8 @@ async function vapidKeys() {
 async function enablePush() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
     return alert(isIOS && !standalone()
-      ? '아이폰은 먼저 홈 화면에 추가해야 알림을 받을 수 있어요.\nSafari 공유 버튼 → 홈 화면에 추가 → 홈 화면의 bbo 아이콘으로 열고 다시 눌러 주세요.'
+      ? '지금은 Safari 창으로 열려 있어서 알림을 켤 수 없어요.\n\n홈 화면 아이콘으로 열었는데도 이 창이 뜨면(위에 주소창이 보이면), 아이콘을 길게 눌러 삭제한 뒤 Safari 공유 → 홈 화면에 추가에서 「웹 앱으로 열기」를 켜고 다시 추가해 주세요.'
+      : isIOS ? '아이폰을 iOS 16.4 이상으로 업데이트해야 알림을 받을 수 있어요. (설정 → 일반 → 소프트웨어 업데이트)'
       : '이 브라우저는 알림을 지원하지 않아요');
   }
   const perm = await Notification.requestPermission();
