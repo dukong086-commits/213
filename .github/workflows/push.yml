@@ -13,3 +13,26 @@ on:
     - cron: '17 9 * * *'
     - cron: '37 11 * * *'
     - cron: '47 13 * * *'
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: '알림 종류 (sun: 그냥 연락, morning: 아침 인사, night: 잘 자)'
+        default: sun
+        type: choice
+        options: [sun, morning, night]
+permissions:
+  contents: read
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-audit --no-fund web-push@3
+      - run: node tools/send-push.js
+        env:
+          PUSH_CONFIG: ${{ secrets.PUSH_CONFIG }}
+          PUSH_KIND: ${{ inputs.kind }}
+          PUSH_SUBJECT: https://${{ github.repository_owner }}.github.io/
