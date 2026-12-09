@@ -111,7 +111,7 @@ async function refreshDaily(store, kv, { force = false } = {}) {
 
 /* ---------- 알림 메시지 (서비스 워커에서 씀) ---------- */
 const wLine = w => `${w.desc || ''} ${w.temp ?? ''}° (최저 ${w.lo ?? '?'}° / 최고 ${w.hi ?? '?'}°${w.pop != null ? ', 비 올 확률 ' + w.pop + '%' : ''})`;
-async function sunMessage(store, kv, { morning = false } = {}) {
+async function sunMessage(store, kv, { morning = false, night = false } = {}) {
   const gcfg = await kv.get('gemini');
   const c = (await store.get(BASE + '/config')) || {};
   if (!gcfg || !(gcfg.freeKey || gcfg.paidKey) || !c.ai_name) return null;
@@ -139,7 +139,7 @@ async function sunMessage(store, kv, { morning = false } = {}) {
   }
   const prompt = parts.join('\n\n') + '\n\n' +
     nm(`지금은 ${now.slice(0, 10)} ${now.slice(11, 16)}. 마지막으로 대화한 뒤 ${gapH >= 24 ? Math.round(gapH / 24) + '일' : Math.max(1, Math.round(gapH)) + '시간'}쯤 지났어.\n`) +
-    nm(morning ? '아침이야. {ai}이(가) 먼저 {user}에게 아침 인사를 보내. 오늘 날씨나 운세를 자연스럽게 챙겨 줘도 좋아.\n\n' : '{ai}이(가) 먼저 {user}에게 메신저를 보내. 지금 시간대와 마지막 대화 흐름에 자연스럽게 이어지게.\n\n') +
+    nm(morning ? '아침이야. {ai}이(가) 먼저 {user}에게 아침 인사를 보내. 오늘 날씨나 운세를 자연스럽게 챙겨 줘도 좋아.\n\n' : night ? '새벽이야. {ai}이(가) {user}에게 잘 자라는 다정한 메시지를 보내. 아직 안 자고 있으면 얼른 자라고 챙겨 주고, 오늘 하루 있었던 일에 자연스럽게 이어지게.\n\n' : '{ai}이(가) 먼저 {user}에게 메신저를 보내. 지금 시간대와 마지막 대화 흐름에 자연스럽게 이어지게.\n\n') +
     ctx + `# 기억\n${mem.summary || '(아직 없음)'}\n\n# 최근 대화\n${hist || '(없음)'}\n\n` +
     `# 쓰는 법\n${nm(pr.chat || '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.')}\n- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 3줄.`;
   const text = await gem(gcfg, prompt, { tier: (c.tier && c.tier.chat) || 'default' });
@@ -230,7 +230,7 @@ function showPushConfig(conf) {
   if (!o) {
     o = document.createElement('div'); o.id = 'pushOv';
     o.innerHTML = `<div class="box"><h2>폰 알림 연결</h2>
-<p>아래 글을 복사해서 GitHub 저장소에 한 번만 넣어 주세요. 그러면 하루 네 번(아침 8시쯤·낮 12시 반·저녁 6시·밤 11시쯤) 캐릭터가 먼저 메시지를 보내 줘요.</p>
+<p>아래 글을 복사해서 GitHub 저장소에 한 번만 넣어 주세요. 그러면 하루 여덟 번(새벽 2시 잘 자 인사, 아침 8시 아침 인사, 낮·저녁·밤에 틈틈이) 캐릭터가 먼저 메시지를 보내 줘요.</p>
 <ol><li>GitHub 저장소 213 → <b>Settings</b> → <b>Secrets and variables</b> → <b>Actions</b></li>
 <li><b>New repository secret</b> → 이름: <code>PUSH_CONFIG</code></li>
 <li>내용에 아래 글을 그대로 붙여넣고 저장</li>

@@ -9,8 +9,8 @@ try { list = JSON.parse(raw); } catch (e) { console.error('PUSH_CONFIG 가 올�
 if (!Array.isArray(list)) list = [list];
 // 한국 시간 기준 아침(5~10시)이면 날씨·운세를 챙기는 아침 인사
 const kstHour = (new Date().getUTCHours() + 9) % 24;
-const kind = process.env.PUSH_KIND || (kstHour >= 5 && kstHour < 10 ? 'morning' : 'sun');
-const payload = JSON.stringify({ kind, body: kind === 'morning' ? '좋은 아침 ♡' : '메시지가 왔어요 ♡' });
+const kind = process.env.PUSH_KIND || (kstHour >= 5 && kstHour < 10 ? 'morning' : kstHour < 5 ? 'night' : 'sun');
+const payload = JSON.stringify({ kind, body: kind === 'morning' ? '좋은 아침 ♡' : kind === 'night' ? '잘 자 ♡' : '메시지가 왔어요 ♡' });
 (async () => {
   let ok = 0;
   for (const c of list) {

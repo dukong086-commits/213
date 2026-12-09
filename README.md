@@ -44,7 +44,7 @@
 2. 나오는 글을 복사해서 GitHub 저장소 **Settings → Secrets and variables → Actions → New repository secret**에 이름 `PUSH_CONFIG`로 저장해요.
 3. **Actions** 탭 → **bbo 알림** → **Run workflow**로 시험해 봐요.
 
-그 뒤로는 `.github/workflows/push.yml`이 하루 네 번(한국 시간 08:07 · 12:37 · 18:17 · 22:47쯤) 알림을 보내요. 알림이 오면 폰 안에서 Gemini가 캐릭터 메시지를 써서 대화방에 넣고, 그 내용을 알림으로 보여 줘요. 시간은 `push.yml`의 `cron` 줄을 고치면 바뀌어요(UTC 기준이라 한국 시간에서 9시간을 빼요).
+그 뒤로는 `.github/workflows/push.yml`이 하루 여덟 번(한국 시간 02:07 잘 자 · 08:07 아침 인사 · 10:27 · 12:37 · 15:07 · 18:17 · 20:37 · 22:47쯤) 알림을 보내요. 알림이 오면 폰 안에서 Gemini가 캐릭터 메시지를 써서 대화방에 넣고, 그 내용을 알림으로 보여 줘요. 시간은 `push.yml`의 `cron` 줄을 고치면 바뀌어요(UTC 기준이라 한국 시간에서 9시간을 빼요).
 
 - GitHub는 저장소에 60일 동안 아무 변화가 없으면 예약 실행을 멈춰요. 그러면 Actions 탭에서 다시 켜 주세요.
 - 앱을 지우거나 알림을 다시 켜면 글이 바뀌니, 새 글로 `PUSH_CONFIG`를 바꿔 주세요.

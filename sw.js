@@ -76,7 +76,7 @@ self.addEventListener('push', e => {
     let msg = null;
     try {
       if (data.kind === 'morning') await T.refreshDaily(store, kv).catch(() => {});
-      msg = await T.sunMessage(store, kv, { morning: data.kind === 'morning' });
+      msg = await T.sunMessage(store, kv, { morning: data.kind === 'morning', night: data.kind === 'night' });
       if (msg) await tellPages();
     } catch (er) { /* 키가 없거나 Gemini가 안 되면 기본 문구로 */ }
     const cfg = (await store.get('data/users/local/config').catch(() => null)) || {};
