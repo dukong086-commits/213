@@ -7,6 +7,8 @@
 <meta name="claude:search" content="카카오톡처럼 생긴 개인용 AI 캐릭터 메신저. 내가 만든 캐릭터와 말풍선으로 대화하고, 하루 한 통 편지를 받고, 기억과 프롬프트를 직접 고칠 수 있다. 아이폰 카톡 테마 파일(.ktheme)과 글꼴 파일(.ttf)을 넣어 채팅방 모양과 글씨체를 바꿀 수 있고, 직접 넣은 이모티콘을 주고받고, 하트를 모아 상점에서 쓰고, 교환일기를 쓰고, 고른 말풍선을 이미지로 캡처하고, 오늘 탭에서 날씨·별자리 운세·할 일과 캘린더를 보고, 노래를 주고받고, 매일 커플 질문에 함께 답하고 캘린더 일정에 한 줄 답장을 받고, 디데이·오늘의 기분·밸런스 게임을 하며 반려동물을 키우고, 카톡처럼 AI의 프로필 창(프사·배경·상태메시지)을 볼 수 있다.">
 <meta name="theme-color" content="#fedde7">
 <script>/* 아이폰 상단 색: 지난번에 맞춘 테마 색을 열자마자 칠함 */try{var tc=localStorage.getItem('bbo.top');if(tc){document.querySelector('meta[name=theme-color]').content=tc;document.documentElement.style.backgroundColor=tc}}catch(e){}</script>
+<script>/* 아이폰 홈 화면 앱: 아이폰이 화면 높이를 시계 줄만큼 짧게 알려 주는 버그가 있어서, 화면 실제 높이로 채움 */
+if(navigator.standalone===true){var sh=document.createElement('style');sh.textContent='html,body{height:'+screen.height+'px!important}body{bottom:auto!important}';document.head.appendChild(sh)}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192-v2.png">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
