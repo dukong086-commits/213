@@ -344,7 +344,9 @@ document.addEventListener('click', e => {
 async function ensureSW() {
   if (!('serviceWorker' in navigator)) return false;
   try {
-    await navigator.serviceWorker.register('sw.js');
+    const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) {
       if (!sessionStorage.getItem('bbo.swreload')) { sessionStorage.setItem('bbo.swreload', '1'); location.reload(); return new Promise(() => {}); }

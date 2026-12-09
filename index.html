@@ -39,7 +39,7 @@ button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulati
 <body>
 
 <style>
-#app{position:relative;max-width:480px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+#app{position:relative;max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
 @media(min-width:481px){#app{box-shadow:0 0 0 1px var(--line)}}
 .view{flex:1;display:none;flex-direction:column;min-height:0}
 .view.on{display:flex}
@@ -650,7 +650,9 @@ msgsEl.addEventListener('load',()=>{if(stick)msgsEl.scrollTop=msgsEl.scrollHeigh
 new ResizeObserver(()=>{if(stick)msgsEl.scrollTop=msgsEl.scrollHeight}).observe(msgsEl);
 /* 키보드: 화면 높이를 보이는 영역에 맞추고 페이지가 밀려 올라가지 않게 */
 const vv=window.visualViewport;
-function fitVV(){if(!vv)return;const a=$('#app');const h=Math.round(vv.height);if(Math.abs(a.offsetHeight-h)>1)a.style.height=h+'px';if(window.scrollY||document.documentElement.scrollTop){window.scrollTo(0,0)}if(stick)msgsEl.scrollTop=msgsEl.scrollHeight}
+function fitVV(){if(!vv)return;const a=$('#app');const full=document.body.clientHeight,h=Math.round(vv.height);
+ /* 키보드가 올라왔을 때만 보이는 높이에 맞추고, 아니면 화면 전체를 채움 (아이폰 홈 화면 앱에서 아래가 비는 것 방지) */
+ if(full-h>120){if(Math.abs(a.offsetHeight-h)>1)a.style.height=h+'px'}else if(a.style.height)a.style.height='';if(window.scrollY||document.documentElement.scrollTop){window.scrollTo(0,0)}if(stick)msgsEl.scrollTop=msgsEl.scrollHeight}
 vv?.addEventListener('resize',fitVV);vv?.addEventListener('scroll',fitVV);window.addEventListener('scroll',()=>{if(window.scrollY)window.scrollTo(0,0)},{passive:true});
 function render(toBottom){
  if(!$('#chat').classList.contains('on'))return;

@@ -2,8 +2,8 @@
    - _blob/<id> 주소로 요청한 사진·글꼴을 IndexedDB에서 꺼내 보여 줌
    - 앱 파일을 저장해 두어 인터넷이 약해도 열리게 함
    - 폰 알림(Web Push)이 오면 캐릭터 메시지를 만들어 대화에 넣고 알림으로 보여 줌 */
-importScripts('today.js');
-const SHELL = 'bbo-shell-v1';
+importScripts('today.js?v=8');  // 고치면 숫자를 올려서 새 파일을 받게 함
+const SHELL = 'bbo-shell-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -53,7 +53,7 @@ self.addEventListener('fetch', e => {
   // 앱 파일: 인터넷 먼저, 안 되면 저장해 둔 것
   e.respondWith((async () => {
     try {
-      const r = await fetch(e.request);
+      const r = await fetch(e.request, { cache: 'no-cache' }); // 항상 새 버전인지 확인
       if (r.ok) { const c = await caches.open(SHELL); c.put(e.request, r.clone()); }
       return r;
     } catch (er) {
@@ -82,7 +82,7 @@ self.addEventListener('push', e => {
     const cfg = (await store.get('data/users/local/config').catch(() => null)) || {};
     const title = (msg && msg.title) || data.title || cfg.ai_name || 'bbo';
     // 카톡처럼 말풍선 하나에 알림 하나씩, 조금씩 간격을 두고 보냄
-    const lines = (msg && msg.lines && msg.lines.length) ? msg.lines : [(msg && msg.body) || data.body || '메시지가 왔어요 ♡'];
+    const lines = String((msg && msg.body) || data.body || '메시지가 왔어요 ♡').split('\n').map(x => x.trim()).filter(Boolean);
     const t0 = Date.now();
     for (let i = 0; i < lines.length; i++) {
       if (i) await new Promise(r => setTimeout(r, 1500));
