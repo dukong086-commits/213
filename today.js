@@ -251,7 +251,7 @@ function showPushConfig(conf) {
       const a = e.target.closest('button')?.dataset.a; const msg = o.querySelector('.msg');
       if (a === 'close' || e.target === o) o.style.display = 'none';
       if (a === 'copy') { const ta = o.querySelector('textarea'); ta.select(); try { await navigator.clipboard.writeText(ta.value); msg.textContent = '복사했어요'; } catch { document.execCommand('copy'); msg.textContent = '복사했어요'; } }
-      if (a === 'test') { const reg = await navigator.serviceWorker.ready; await reg.showNotification('bbo', { body: '알림이 잘 와요 ♡', icon: 'icon-192.png', badge: 'icon-192.png' }); msg.textContent = '알림을 보냈어요. 안 보이면 폰의 알림 설정을 확인해 주세요.'; }
+      if (a === 'test') { const reg = await navigator.serviceWorker.ready; await reg.showNotification('bbo', { body: '알림이 잘 와요 ♡', icon: 'icon-192-v2.png', badge: 'icon-192-v2.png' }); msg.textContent = '알림을 보냈어요. 안 보이면 폰의 알림 설정을 확인해 주세요.'; }
     });
   }
   o.querySelector('textarea').value = conf;

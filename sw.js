@@ -83,7 +83,7 @@ self.addEventListener('push', e => {
     const title = (msg && msg.title) || data.title || cfg.ai_name || 'bbo';
     const body = (msg && msg.body) || data.body || '메시지가 왔어요 ♡';
     await self.registration.showNotification(title, {
-      body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'bbo-chat', renotify: true,
+      body, icon: 'icon-192-v2.png', badge: 'icon-192-v2.png', tag: 'bbo-chat', renotify: true,
       data: { url: './?from=push' },
     });
   })());
