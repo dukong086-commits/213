@@ -5,7 +5,7 @@
    - 음성: 브라우저 음성 인식(Web Speech API) */
 (() => {
 'use strict';
-const DB_NAME = 'bbo', DOCS = 'docs', BLOBS = 'blobs';
+const DB_NAME = 'bbo', DOCS = 'docs', BLOBS = 'blobs', KV = 'kv';
 const GEM_KEY = 'bbo.gemini';
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 
@@ -13,9 +13,9 @@ const API = 'https://generativelanguage.googleapis.com/v1beta';
 let idbP = null;
 function idb() {
   if (!idbP) idbP = new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, 1);
-    r.onupgradeneeded = () => { r.result.createObjectStore(DOCS); r.result.createObjectStore(BLOBS); };
-    r.onsuccess = () => res(r.result);
+    const r = indexedDB.open(DB_NAME, 2);
+    r.onupgradeneeded = () => { for (const n of [DOCS, BLOBS, KV]) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
+    r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); idbP = null; }; res(d); };
     r.onerror = () => rej(r.error);
   });
   return idbP;
@@ -109,7 +109,11 @@ const assets = {
 
 /* ---------- Gemini ---------- */
 function gemCfg() { try { return JSON.parse(localStorage.getItem(GEM_KEY)) || {}; } catch { return {}; } }
-function saveGemCfg(c) { localStorage.setItem(GEM_KEY, JSON.stringify(c)); }
+function saveGemCfg(c) { localStorage.setItem(GEM_KEY, JSON.stringify(c)); kvSet('gemini', c); }
+/* 알림(서비스 워커)도 Gemini를 쓸 수 있게 키 설정을 IndexedDB에도 둠. 백업 파일에는 안 들어가요. */
+const kvSet = (k, v) => tx(KV, 'readwrite', s => s.put(v, k)).catch(() => {});
+const kvGet = k => tx(KV, 'readonly', s => s.get(k)).catch(() => undefined);
+kvSet('gemini', gemCfg());
 const err = (code, message) => Object.assign(new Error(message || code), { code });
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
 
@@ -355,6 +359,16 @@ const swReady = ensureSW();
 /* 서비스 워커를 못 쓰는 곳(파일로 열기 등)에서는 미리 만든 blob 주소로 보여 줌 */
 window.__blobURL = id => urls.get(id) || '_blob/' + encodeURIComponent(id);
 
+/* 알림이 대화를 써 넣으면 다시 읽기 */
+async function reloadDocs() {
+  if (!loaded) return;
+  const es = await allEntries(DOCS), seen = new Set();
+  for (const [k, v] of es) { seen.add(k); if (JSON.stringify(docs.get(k)) !== JSON.stringify(v)) { docs.set(k, v); notify(k); } }
+  for (const k of [...docs.keys()]) if (!seen.has(k)) { docs.delete(k); notify(k); }
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'bbo-docs') reloadDocs(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) reloadDocs(); });
+
 /* ---------- window.claude 흉내 ---------- */
 const dictation = makeDictation();
 const services = {
@@ -374,5 +388,6 @@ window.claude = {
   },
 };
 window.addEventListener('load', () => { if (!gemCfg().freeKey && !gemCfg().paidKey) setTimeout(openGem, 600); });
-window.__gem = { open: openGem,hasKey: () => { const c = gemCfg(); return !!(c.freeKey || c.paidKey); } };
+window.__bbo = { db, generate, parseJSON, kvGet, kvSet, swReady };
+window.__gem = { open: openGem, hasKey: () => { const c = gemCfg(); return !!(c.freeKey || c.paidKey); } };
 })();

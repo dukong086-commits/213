@@ -6,6 +6,13 @@
 <title>bbo..(♡)</title>
 <meta name="claude:search" content="카카오톡처럼 생긴 개인용 AI 캐릭터 메신저. 내가 만든 캐릭터와 말풍선으로 대화하고, 하루 한 통 편지를 받고, 기억과 프롬프트를 직접 고칠 수 있다. 아이폰 카톡 테마 파일(.ktheme)과 글꼴 파일(.ttf)을 넣어 채팅방 모양과 글씨체를 바꿀 수 있고, 직접 넣은 이모티콘을 주고받고, 하트를 모아 상점에서 쓰고, 교환일기를 쓰고, 고른 말풍선을 이미지로 캡처하고, 오늘 탭에서 날씨·별자리 운세·할 일과 캘린더를 보고, 노래를 주고받고, 매일 커플 질문에 함께 답하고 캘린더 일정에 한 줄 답장을 받고, 디데이·오늘의 기분·밸런스 게임을 하며 반려동물을 키우고, 카톡처럼 AI의 프로필 창(프사·배경·상태메시지)을 볼 수 있다.">
 <meta name="theme-color" content="#bacee0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="bbo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 /* VOICE: 친근하고 가벼운 메신저. 꾸밈은 테마가 맡고, 틀은 조용히.
@@ -502,6 +509,7 @@ details.log summary{font-size:14px;font-weight:600;cursor:pointer;padding:6px 0}
 </div>
 
 <script src="shim.js"></script>
+<script src="today.js"></script>
 <script>
 {
 'use strict';
@@ -1172,10 +1180,10 @@ function renderToday(){const B=$('#tdBody');if(!cfg){B.innerHTML='<p class="empt
  h+=`<div style="padding:0 16px">`;
  h+=`<div class="lbl">WEATHER</div>`;
  if(D?.weather){const w=D.weather;h+=`<div class="wcard"><div class="wic">${wIcon(w.desc)}</div><div class="wt"><b>${esc(w.desc||'')} ${esc(String(w.temp??''))}°</b><span>${esc(String(w.lo??''))}° / ${esc(String(w.hi??''))}°${w.pop!=null?' · 비 '+esc(String(w.pop))+'%':''} · ${esc(D.place||'')}</span>${w.tomorrow?`<span>내일 ${esc(w.tomorrow.desc||'')} ${esc(String(w.tomorrow.lo??''))}° / ${esc(String(w.tomorrow.hi??''))}°${w.tomorrow.pop!=null?' · 비 '+esc(String(w.tomorrow.pop))+'%':''}</span>`:''}${w.src?`<div class="src">${esc(w.src)}</div>`:''}</div></div>`}
- else h+=`<div class="wcard"><div class="wt"><span>오늘 날씨는 아직 안 들어왔어요. 매일 아침 7시쯤 들어와요.</span></div></div>`;
+ else h+=`<div class="wcard"><div class="wt"><span>날씨를 불러오는 중이에요…</span></div></div>`;
  h+=`<div class="lbl">FORTUNE</div>`;
  if(D?.fortune){const f=D.fortune;h+=`<div class="wcard"><div class="rank">${esc(String(f.rank??'-'))}<small>위</small></div><div class="wt"><span>${esc(f.sign||'게자리')} · ${f.oha?'오하아사':'별자리 운세'}</span><p>${esc(f.text||'')}</p>${f.lucky?`<div class="lucky">♡ ${esc(f.luckyType||'럭키 아이템')} · ${esc(f.lucky)}</div>`:''}${f.src?`<div class="src">${esc(f.src)}</div>`:''}</div></div>`}
- else h+=`<div class="wcard"><div class="wt"><span>오늘 운세는 아직 안 들어왔어요.</span></div></div>`;
+ else h+=`<div class="wcard"><div class="wt"><span>${window.__gem&&window.__gem.hasKey()?'오늘 운세를 받아 오는 중이에요…':'Gemini를 연결하면 매일 운세가 들어와요'}</span></div></div>`;
  {const a=mySign(),b=zodiac(C('bday_ai'));if(a&&b)h+=`<div class="lbl">COUPLE</div><div class="wcard"><div class="rank" style="font-size:21px">${compatScore(t)}<small>%</small></div><div class="wt"><span>${a[1]} ${esc(a[0])} × ${b[1]} ${esc(b[0])} · 오늘의 궁합</span><p>${esc(br?.compat||(briefBusy?'…':'↻를 누르면 오빠가 풀어 줘요'))}</p></div></div>`}
  h+=`<div class="lbl">TODAY</div>`;
  const evs=evsOn(t);h+=evs.length?evs.map(e=>`<div class="evl">${e.time?`<small>${esc(e.time)}</small>`:''}${esc(e.text)}${e.ai?`<div class="er">${esc(usAiName())}: ${esc(e.ai.text)}</div>`:''}</div>`).join(''):'<p class="empty" style="padding:4px 0;text-align:left">오늘 일정이 없어요</p>';
@@ -1636,7 +1644,8 @@ function renderSettings(){
   <div id="szPrev" style="margin-top:12px;padding:10px;border-radius:12px;background:var(--chat-bg);background-image:var(--chat-img,none);background-size:cover"></div>
   <div class="row2"><button class="btn" id="bSzReset">처음 크기로</button></div>
  </section>
- <section class="sec"><h2>이 앱</h2><p class="help">대화·편지·기억·설정·사진은 이 브라우저에만 저장돼요. 다른 기기로 옮기거나 브라우저 데이터를 지우기 전에 꼭 백업해 두세요.</p><div class="row2"><button class="btn" id="bExport">백업 파일 저장</button><button class="btn" id="bImport">백업 불러오기</button></div></section>`;
+ <section class="sec"><h2>이 앱</h2><p class="help">대화·편지·기억·설정·사진은 이 브라우저에만 저장돼요. 다른 기기로 옮기거나 브라우저 데이터를 지우기 전에 꼭 백업해 두세요.</p><div class="row2"><button class="btn" id="bExport">백업 파일 저장</button><button class="btn" id="bImport">백업 불러오기</button></div></section>
+ <section class="sec"><h2>알림 · 날씨</h2><p class="help">폰 알림을 켜면 하루 몇 번 먼저 메시지가 와요. 아이폰은 Safari에서 공유 → 홈 화면에 추가한 뒤, 홈 화면 아이콘으로 열어서 켜 주세요. 날씨는 기본으로 서울 서초구를 보여 줘요.</p><div class="row2"><button class="btn" id="bPush">폰 알림 켜기</button><button class="btn" id="bLoc">날씨 위치를 지금 위치로</button></div></section>`;
  $('#saveBar').classList.toggle('on',dirty());szPreview();
 }
 function szPreview(){const el=$('#szPrev');if(!el)return;const t=themeNow();const I=t&&t.useImgs!==false&&t.imgs?t.imgs:{};
