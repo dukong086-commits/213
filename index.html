@@ -501,6 +501,7 @@ details.log summary{font-size:14px;font-weight:600;cursor:pointer;padding:6px 0}
 <div class="toast" id="toast"></div>
 </div>
 
+<script src="shim.js"></script>
 <script>
 {
 'use strict';
@@ -586,7 +587,7 @@ function mutateDay(day,fn){return enqueue('day/'+day,async()=>{
 function setState(patch){return enqueue('state',async()=>{state={...state,...patch};await refs.state.set(clone(state))})}
 function saveMem(m){return enqueue('mem',async()=>{mem=m;await refs.mem.set(clone(m))})}
 function saveTheme(){return enqueue('theme',()=>refs.theme.set(clone(theme)))}
-function errText(e){const c=e?.code;return c==='not_granted'?'Claude 사용을 허용해야 답장이 와요':c==='rate_limited'?'사용량이 많아요. 잠시 뒤 다시 눌러 주세요':c==='refused'?'이 내용에는 답하지 않았어요. 말을 조금 바꿔 보세요':c==='session_expired'?'claude.ai에 다시 로그인해 주세요':c==='quota_exceeded'?'저장 공간이 가득 찼어요':(e?.message||'문제가 생겼어요')}
+function errText(e){const c=e?.code;return c==='not_granted'?'Gemini API 키를 확인해 주세요 (설정 → AI → Gemini 연결)':c==='rate_limited'?'Gemini 사용 한도에 닿았어요. 잠시 뒤 다시 눌러 주세요':c==='bad_model'?'이 모델은 쓸 수 없어요. 설정에서 모델을 다시 골라 주세요':c==='network'?'인터넷 연결을 확인해 주세요':c==='refused'?'이 내용에는 답하지 않았어요. 말을 조금 바꿔 보세요':c==='session_expired'?'다시 열어 주세요':c==='quota_exceeded'?'저장 공간이 가득 찼어요':(e?.message||'문제가 생겼어요')}
 
 /* ---------- 메시지 모으기 ---------- */
 const OOC_G=/\*\s*OOC\s*[:：]\s*([\s\S]*?)\s*\*/gi;
@@ -626,7 +627,7 @@ function allMsgs(){const days={...oldDays,...liveDays};const out=[];const seen=n
  for(const id in local){if(seen.has(id))delete local[id];else out.push(local[id])}
  return out.sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0)}
 function findMsg(id){return allMsgs().find(m=>m.id===id)}
-const imgURL=id=>'/_blob/'+encodeURIComponent(id);
+const imgURL=id=>window.__blobURL?window.__blobURL(id):'_blob/'+encodeURIComponent(id);
 
 /* ---------- 채팅 그리기 ---------- */
 const msgsEl=$('#msgs');
@@ -834,7 +835,7 @@ function bubbles(text){const limit=+C('max_bubbles');const nm=reEsc(aiName());
 
 /* ---------- 답장 받기 ---------- */
 async function runChat(){
- if(!sample){toast('이 화면에선 Claude를 부를 수 없어요');return}
+ if(!sample){toast('이 화면에선 답장 기능을 쓸 수 없어요');return}
  if(running){again=true;return}
  const pend=pendingMine();if(!pend.length)return;
  const today=dayOf(stamp());const n=new Set(allMsgs().filter(m=>m.from==='ai'&&dayOf(m.at)===today).map(m=>m.at)).size;
@@ -888,7 +889,7 @@ function renderLetters(){
 $('#lList').onclick=e=>{const c=e.target.closest('[data-l]');if(c)openLetter(c.dataset.l)};
 $('#bLetter').onclick=()=>writeLetter(letterDay(),false);
 async function writeLetter(day,force,special){
- if(!sample){toast('이 화면에선 Claude를 부를 수 없어요');return}
+ if(!sample){toast('이 화면에선 답장 기능을 쓸 수 없어요');return}
  if(lettering)return;if(letters[day]&&!force)return;
  lettering=true;renderLetters();if(openL===day)drawLetter();
  try{
@@ -980,7 +981,7 @@ async function callAsk(kind){if(!call||call.busy)return;call.busy=true;callLines
 function callSay(t){t=(t||'').trim();if(!t||!call)return;if(call.busy){call.queue=(call.queue?call.queue+' ':'')+t;call.lines.push({from:'me',text:t,at:stamp()});callLines();return}
  call.lines.push({from:'me',text:t,at:stamp()});callAsk('turn')}
 function startCall(incoming){
- if(!sample){toast('이 화면에선 Claude를 부를 수 없어요');return}if(!cfg){toast('먼저 처음 설정을 마쳐 주세요');return}if(call)return;
+ if(!sample){toast('이 화면에선 답장 기능을 쓸 수 없어요');return}if(!cfg){toast('먼저 처음 설정을 마쳐 주세요');return}if(call)return;
  call={incoming:!!incoming,at:stamp(),t0:0,lines:[],busy:false,queue:'',partial:'',timer:setInterval(callTick,1000)};
  const O=$('#ovCall');O.style.backgroundImage=prof.bg?`url("${imgURL(prof.bg).replace(/["\\]/g,'')}")`:'';
  $('#callAv').innerHTML=avHTML();$('#callName').textContent=aiName();$('#callTime').textContent='연결 중…';$('#callIn').value='';
@@ -1204,7 +1205,7 @@ function diaryCard(day){const q=cqs[day];if(!q)return '';const past=day!==letter
   ${q.dAi?`<div class="cmts">${(q.dCom||[]).map(c=>`<div class="cmt"><b>${esc(c.from==='ai'?usAiName():usMeName())}</b>${esc(c.text)}</div>`).join('')}${busy==='c'?'<div class="cmt">…</div>':''}</div>
   <div class="qin"><textarea class="inp" rows="1" data-dc placeholder="댓글 달기"></textarea><button class="btn" data-dcs>등록</button></div>`:''}`:
   `<p class="empty" style="padding:6px 0;text-align:left">오늘 하루를 적으면 ${esc(usAiName())}도 자기 하루를 일기로 써 줘요.</p><div class="qin"><textarea class="inp" rows="4" data-dia placeholder="오늘의 일기"></textarea><button class="btn pri" data-dsend>쓰기</button></div>`}</div>`}
-async function writeDiary(day,text){text=(text||'').trim();if(!text){toast('일기를 써 주세요');return}if(!sample){toast('이 화면에선 Claude를 부를 수 없어요');return}
+async function writeDiary(day,text){text=(text||'').trim();if(!text){toast('일기를 써 주세요');return}if(!sample){toast('이 화면에선 답장 기능을 쓸 수 없어요');return}
  await mutateQ(day,d=>{if(d.dMe)return false;d.dMe={text,at:stamp()}}).catch(e=>toast(errText(e)));earn('diary',5,1);
  qBusy['d'+day]=true;renderUs();
  try{const u=meName();
@@ -1385,7 +1386,7 @@ $('#usBody').addEventListener('click',usClick);
 $('#tdBody').addEventListener('click',usClick);
 ['#usBody','#tdBody'].forEach(sel=>$(sel).addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;if(e.target.id==='evText'){e.preventDefault();addEvent()}else if(e.target.dataset?.tdin){e.preventDefault();addTodo(e.target.dataset.tdin,e.target)}}));
 function qPrompt(q,extra){return systemPart()+'\n\n'+names(`# 지금 상황\n- 지금은 메신저가 아니라 {user}와(과) 같이 쓰는 커플 다이어리 앱(매일 질문에 둘이 답하는 앱)이야.\n\n`)+`# 기억\n${mem.summary||'(아직 없음)'}\n\n${pet?.name?names(`# 같이 키우는 반려동물\n${pet.name}\n\n`):''}# 오늘의 질문 #${q.no}\n${q.q}\n\n`+extra}
-async function answerQ(day,text){text=(text||'').trim();if(!text){toast('답을 써 주세요');return}if(!sample){toast('이 화면에선 Claude를 부를 수 없어요');return}
+async function answerQ(day,text){text=(text||'').trim();if(!text){toast('답을 써 주세요');return}if(!sample){toast('이 화면에선 답장 기능을 쓸 수 없어요');return}
  await mutateQ(day,d=>{if(d.me)return false;d.me={text,at:stamp()}}).catch(e=>toast(errText(e)));
  qBusy[day]=true;renderUs();
  try{let q=cqs[day];
@@ -1598,7 +1599,7 @@ function renderSettings(){
  <section class="sec"><h2>프롬프트</h2><p class="help">어느 칸이든 {ai}, {user}라고 쓰면 이름으로 바뀌어요. {user}이(가)처럼 쓰면 조사도 받침에 맞게 바뀌어요.</p>
   ${PROMPTS.map(([k,l,dsc,ph,big])=>fld('prompt.'+k,l,dsc,ph,big)).join('')}
  </section>
- <section class="sec"><h2>AI</h2><p class="help">답장은 Claude가 써요. 깊을수록 답이 좋아지지만 느리고 사용량을 더 써요. 묶어 읽는 시간: 마지막 메시지를 보낸 뒤 이 시간 동안 더 안 보내면, 그때까지 보낸 메시지를 한꺼번에 읽고 답장해요.</p>
+ <section class="sec"><h2>AI</h2><div class="row2"><button class="btn" id="bGem">Gemini 연결 (API 키·모델)</button></div><p class="help">답장은 Google Gemini가 써요. 깊을수록 답이 좋아지지만 느리고 사용량을 더 써요. 묶어 읽는 시간: 마지막 메시지를 보낸 뒤 이 시간 동안 더 안 보내면, 그때까지 보낸 메시지를 한꺼번에 읽고 답장해요.</p>
   <div class="two">${[['tier.chat','메시지·답글'],['tier.letter','편지'],['tier.call','전화']].map(([k,l])=>`<label class="fld"><span>${l}</span><select class="inp" data-k="${k}">${TIERS.map(([v,n])=>`<option value="${v}"${getP(d,k)===v?' selected':''}>${n}</option>`).join('')}</select></label>`).join('')}</div>
   <div class="two">${NUMS.map(([k,l,mn,mx])=>`<label class="fld"><span>${l}</span><input class="inp" type="number" inputmode="numeric" min="${mn}" max="${mx}" data-k="${k}" data-num value="${esc(d[k])}"></label>`).join('')}</div>
   <label class="sw">말풍선 하나에 한 문장씩<input type="checkbox" data-k="one_sentence"${d.one_sentence?' checked':''}></label>
@@ -1635,7 +1636,7 @@ function renderSettings(){
   <div id="szPrev" style="margin-top:12px;padding:10px;border-radius:12px;background:var(--chat-bg);background-image:var(--chat-img,none);background-size:cover"></div>
   <div class="row2"><button class="btn" id="bSzReset">처음 크기로</button></div>
  </section>
- <section class="sec"><h2>이 앱</h2><p class="help">대화·편지·기억·설정은 내 Claude 계정에 저장돼서 아이폰과 PC에서 똑같이 이어져요. 나만 볼 수 있어요. 아이폰에서는 Claude 앱이나 사파리에서 이 페이지 링크를 열면 돼요.</p></section>`;
+ <section class="sec"><h2>이 앱</h2><p class="help">대화·편지·기억·설정·사진은 이 브라우저에만 저장돼요. 다른 기기로 옮기거나 브라우저 데이터를 지우기 전에 꼭 백업해 두세요.</p><div class="row2"><button class="btn" id="bExport">백업 파일 저장</button><button class="btn" id="bImport">백업 불러오기</button></div></section>`;
  $('#saveBar').classList.toggle('on',dirty());szPreview();
 }
 function szPreview(){const el=$('#szPrev');if(!el)return;const t=themeNow();const I=t&&t.useImgs!==false&&t.imgs?t.imgs:{};
