@@ -513,6 +513,7 @@ details.log summary{font-size:14px;font-weight:600;cursor:pointer;padding:6px 0}
 
 <script src="shim.js"></script>
 <script src="today.js"></script>
+<script src="music.js"></script>
 <script>
 {
 'use strict';
@@ -621,7 +622,8 @@ function guessSong(u){try{const x=new URL(u);if(/music\.apple\.com/i.test(x.host
 function musicCard(mu){const q=encodeURIComponent(((mu.artist||'')+' '+(mu.title||'')).trim());
  const links=mu.url&&/^https:\/\//.test(mu.url)?`<a href="${esc(mu.url)}" target="_blank" rel="noopener">${esc(mu.svc||'열기')}에서 듣기</a>`:
   `<a href="https://music.apple.com/kr/search?term=${q}" target="_blank" rel="noopener">애플뮤직</a><a href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">스포티파이</a>`;
- return `<div class="mu"><div class="mu-art"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></div><div class="mu-t"><b>${esc(mu.title||'제목 없음')}</b><span>${esc(mu.artist||'')}</span><div class="mu-l">${links}</div></div></div>`}
+ const art=mu.cover&&/^https:\/\//.test(mu.cover)?` data-cover="${esc(mu.cover)}"`:(mu.title&&mu.title!=='공유한 노래')?` data-cq="${esc(((mu.artist||'')+' '+mu.title).trim())}"`:'';
+ return `<div class="mu"><div class="mu-art"${art}><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></div><div class="mu-t"><b>${esc(mu.title||'제목 없음')}</b><span>${esc(mu.artist||'')}</span><div class="mu-l">${links}</div></div></div>`}
 const PACKS=[['line','낙서 냥이',1,8],['cali','얼룩 냥이',9,35],['fluffy','몽실 냥이',36,71],['guinea','기니피그',72,74],['yellow','노랑 냥이',75,80],['puppy','말랑 멍멍',81,105],['hams','솜뭉치 햄찌',106,111],['mine','내가 넣은',0,0]];
 const PACK_EXTRA=[['puppy',112,135],['yellow',136,143]];
 function packOfNo(n){const x=PACK_EXTRA.find(p=>n>=p[1]&&n<=p[2]);if(x)return x[0];return (PACKS.find(p=>n>=p[2]&&n<=p[3])||PACKS[PACKS.length-1])[0]}
@@ -780,8 +782,13 @@ async function prepEmo(file,cut){const bmp=await createImageBitmap(file);const s
  const o=document.createElement('canvas');o.width=o.height=240;o.getContext('2d').drawImage(c,x0,y0,cw,ch,(S-cw)/2*240/S,(S-ch)/2*240/S,cw*240/S,ch*240/S);
  return await new Promise(res=>o.toBlob(res,'image/png'))}
 function saveMsg(m){return mutateDay(dayOf(m.at),arr=>{if(arr.some(x=>x.id===m.id))return false;arr.push(m)})}
-function askSong(m,url){const guess=guessSong(url);
- sheet((s,close)=>{s.innerHTML=`<p><b>어떤 노래예요?</b></p><p style="font-size:13px;color:var(--sub)">링크 속 곡 정보는 앱이 직접 못 읽어서, 적어 주면 ${esc(aiName())}이 알아들어요.</p><input class="inp" id="sgT" placeholder="노래 제목"><input class="inp" id="sgA" placeholder="가수" style="margin-top:6px"><div class="acts" style="margin-top:8px"><button class="btn" data-a="n">건너뛰기</button><button class="btn pri" data-a="y">확인</button></div>`;
+async function askSong(m,url){
+ /* 링크에서 제목·가수·커버를 먼저 읽어 보고, 못 읽으면 물어봄 */
+ if(window.bboMusic){toast('🎵 노래 정보 찾는 중…');const r=await window.bboMusic.lookup(url).catch(()=>null);
+  if(r&&r.title){const music={title:r.title,artist:r.artist||'',cover:r.cover||'',url,svc:svcOf(url)};await lastSave;await patchMsg(m.id,x=>{x.music=music});toast(`🎵 ${r.artist?r.artist+' - ':''}${r.title}`);schedule();return}}
+ askSongManual(m,url)}
+function askSongManual(m,url){const guess=guessSong(url);
+ sheet((s,close)=>{s.innerHTML=`<p><b>어떤 노래예요?</b></p><p style="font-size:13px;color:var(--sub)">이 링크는 곡 정보를 못 읽었어요. 적어 주면 ${esc(aiName())}이 알아들어요.</p><input class="inp" id="sgT" placeholder="노래 제목"><input class="inp" id="sgA" placeholder="가수" style="margin-top:6px"><div class="acts" style="margin-top:8px"><button class="btn" data-a="n">건너뛰기</button><button class="btn pri" data-a="y">확인</button></div>`;
   s.querySelector('#sgT').value=guess;
   s.onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const ti=s.querySelector('#sgT').value.trim(),ar=s.querySelector('#sgA').value.trim();close();s.onclick=null;
    const music={title:a==='y'&&ti?ti:(guess||'공유한 노래'),artist:a==='y'?ar:'',url,svc:svcOf(url)};
