@@ -263,7 +263,7 @@ async function importAll(file) {
 const css = `
 #gemOv{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;font:15px/1.5 Pretendard,-apple-system,sans-serif}
 #gemOv.on{display:flex}
-#gemOv .box{background:light-dark(#fff,#24262a);color:light-dark(#191919,#ececec);border-radius:16px;max-width:420px;width:100%;max-height:90vh;overflow:auto;padding:20px}
+#gemOv .box{background:light-dark(#fff,#24262a);color:light-dark(#191919,#ececec);border-radius:16px;max-width:420px;width:100%;max-height:85dvh;overflow:auto;-webkit-overflow-scrolling:touch;padding:20px}
 #gemOv h2{margin:0 0 6px;font-size:18px}
 #gemOv p{margin:0 0 12px;color:light-dark(#666,#9aa);font-size:13px}
 #gemOv label{display:block;margin:10px 0 4px;font-size:13px;font-weight:600}
@@ -271,7 +271,8 @@ const css = `
 #gemOv .row{display:flex;gap:8px;margin-top:16px}
 #gemOv button{flex:1;padding:11px;border-radius:10px;border:0;font:inherit;font-weight:600;cursor:pointer;background:light-dark(#eee,#3a3d42);color:inherit}
 #gemOv button.pri{background:#fee500;color:#191919}
-#gemOv .msg{min-height:1.4em;margin-top:8px;font-size:13px}
+#gemOv .msg{min-height:1.4em;margin-top:10px;font-size:14px;font-weight:600;color:#ff5c84}
+#gemOv button:disabled{opacity:.6}
 #gemOv a{color:#3b82f6}`;
 function el(h) { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; }
 let ov;
@@ -300,22 +301,59 @@ function openGem() {
       });
     };
     ov._fill = fill;
+    const loadModels = async (key, quiet) => {
+      const names = await listModels(key);
+      const c = gemCfg();
+      const cur = { quick: $('#gemQ').value, default: $('#gemD').value, complex: $('#gemC').value };
+      const keep = Object.values(cur).some(v => v && names.includes(v)) ? cur : (c.models && Object.values(c.models).some(v => v && names.includes(v)) ? c.models : defaultsFrom(names));
+      fill(names, keep);
+      if (!quiet) msg(`모델 ${names.length}개를 찾았어요`);
+      return names;
+    };
     $('#gemLoad').onclick = async () => {
       const key = $('#gemFree').value.trim() || $('#gemPaid').value.trim();
       if (!key) { msg('키를 먼저 넣어 주세요'); return; }
       msg('불러오는 중…');
-      try { const names = await listModels(key); const c = gemCfg(); fill(names, c.models && Object.values(c.models).some(Boolean) ? c.models : defaultsFrom(names)); msg(`모델 ${names.length}개를 찾았어요`); }
+      try { await loadModels(key); }
       catch (e) { msg('키를 확인해 주세요: ' + e.message); }
     };
+    /* 키를 붙여넣으면 모델을 알아서 불러와요 */
+    let tKey;
+    ['#gemFree', '#gemPaid'].forEach(s => $(s).addEventListener('input', () => {
+      clearTimeout(tKey);
+      tKey = setTimeout(() => { const k = $('#gemFree').value.trim() || $('#gemPaid').value.trim(); if (k.length > 20) loadModels(k).catch(() => {}); }, 500);
+    }));
     $('#gemX').onclick = () => ov.classList.remove('on');
-    $('#gemSave').onclick = async () => {
-      const c = { freeKey: $('#gemFree').value.trim(), paidKey: $('#gemPaid').value.trim(), models: { quick: $('#gemQ').value, default: $('#gemD').value, complex: $('#gemC').value } };
-      if (!c.freeKey && !c.paidKey) { msg('키를 하나 이상 넣어 주세요'); return; }
-      if (!c.models.default) { msg('「모델 불러오기」를 눌러 모델을 골라 주세요'); return; }
-      msg('확인하는 중…');
-      try { await callGemini(c.freeKey || c.paidKey, c.models.quick || c.models.default, { contents: [{ role: 'user', parts: [{ text: '안녕이라고만 답해' }] }] }); }
-      catch (e) { if (e.code !== 'rate_limited') { msg('연결하지 못했어요: ' + e.message); return; } }
-      saveGemCfg(c); msg('저장했어요'); setTimeout(() => ov.classList.remove('on'), 500);
+    const saveBtn = $('#gemSave');
+    saveBtn.onclick = async () => {
+      if (saveBtn.disabled) return;
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      const say = t => { msg(t); $('#gemMsg').scrollIntoView({ block: 'nearest' }); };
+      const freeKey = $('#gemFree').value.trim().replace(/\s+/g, ''), paidKey = $('#gemPaid').value.trim().replace(/\s+/g, '');
+      if (!freeKey && !paidKey) { say('키를 하나 이상 넣어 주세요'); alert('키를 하나 이상 넣어 주세요'); return; }
+      const key = freeKey || paidKey;
+      saveBtn.disabled = true; saveBtn.textContent = '확인 중…';
+      try {
+        let names = null;
+        try { names = await loadModels(key, true); }
+        catch (e) {
+          say('연결하지 못했어요: ' + e.message);
+          if (!confirm('키를 확인하지 못했어요.\n' + e.message + '\n\n그래도 이 키를 저장할까요?')) return;
+        }
+        let models = { quick: $('#gemQ').value, default: $('#gemD').value, complex: $('#gemC').value };
+        if (!models.default) models = { quick: 'gemini-flash-lite-latest', default: 'gemini-flash-latest', complex: 'gemini-flash-latest' };
+        const c = { freeKey, paidKey, models };
+        if (names) {
+          say('확인하는 중…');
+          const test = callGemini(key, models.quick || models.default, { contents: [{ role: 'user', parts: [{ text: '안녕이라고만 답해' }] }] });
+          const to = new Promise((_, rej) => setTimeout(() => rej(err('network', '응답이 너무 늦어요')), 25000));
+          try { await Promise.race([test, to]); }
+          catch (e) {
+            if (e.code !== 'rate_limited' && !confirm('시험 답장이 실패했어요.\n' + e.message + '\n\n그래도 저장할까요?')) { say('연결하지 못했어요: ' + e.message); return; }
+          }
+        }
+        saveGemCfg(c); say('저장했어요 ♡'); setTimeout(() => ov.classList.remove('on'), 600);
+      } finally { saveBtn.disabled = false; saveBtn.textContent = '저장'; }
     };
   }
   const c = gemCfg();
