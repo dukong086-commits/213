@@ -57,14 +57,7 @@ async function itunesFind(artist, title) {
     const d = await jsonp('https://api.deezer.com/search?output=jsonp&limit=1&q=' + encodeURIComponent(term));
     const x = d && d.data && d.data[0];
     if (x) {
-      // Deezer 곡 링크로 song.link에 물어서 애플뮤직 곡 주소를 받아 옴
-      let url = '';
-      if (x.link) {
-        try {
-          const L = await getJSON('https://api.song.link/v1-alpha.1/links?userCountry=KR&url=' + encodeURIComponent(x.link), 9000);
-          url = (L && L.linksByPlatform && L.linksByPlatform.appleMusic && L.linksByPlatform.appleMusic.url) || '';
-        } catch (e) { MLOG('songlink', e.message); }
-      }
+      const url = '';
       return { title: x.title, artist: x.artist && x.artist.name, cover: (x.album && (x.album.cover_medium || x.album.cover)) || '', url };
     }
   } catch (e) { MLOG('deezer', e.message); }
@@ -111,8 +104,7 @@ function saveCover(k, v) { const c = coverCache(); c[k] = v; const ks = Object.k
 const pending = new Map();
 function coverFor(q) {
   const c = coverCache();
-  // 애플뮤직 링크를 아직 못 찾은 노래는 6시간 뒤에 다시 찾아봄
-  if (q in c && (c[q].url || Date.now() - (c[q].at || 0) < 6 * 3600e3)) return Promise.resolve(c[q]);
+  if (q in c) return Promise.resolve(c[q]);
   if (!pending.has(q)) pending.set(q, itunesFind('', q).then(r => { const v = { cover: (r && r.cover) || '', url: (r && r.url) || '', at: Date.now() }; if (v.cover || v.url) saveCover(q, v); return v; }, () => ({})).finally(() => setTimeout(() => pending.delete(q), 1000)));
   return pending.get(q);
 }
@@ -128,12 +120,8 @@ function fill(root) {
     coverFor(el.dataset.cq).then(v => {
       v = v || {};
       paintCover(el, v.cover);
-      // 오빠가 추천한 노래: 애플뮤직 곡 링크로 바꾸고, 대화에도 저장해 둠
-      if (v.url) {
-        const l = el.parentNode && el.parentNode.querySelector('.mu-l');
-        if (l) { l.textContent = ''; const a = document.createElement('a'); a.href = v.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Apple Music에서 듣기'; l.appendChild(a); }
-        if (el.dataset.mid && window.__bboSongFound) window.__bboSongFound(el.dataset.mid, v);
-      }
+      // 오빠가 추천한 노래: 찾은 커버를 대화에도 저장해 둠
+      if (v.cover && el.dataset.mid && window.__bboSongFound) window.__bboSongFound(el.dataset.mid, v);
     });
   }
 }
