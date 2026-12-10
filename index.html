@@ -676,7 +676,7 @@ function render(toBottom){
   const lastOfGroup=!next||next.from!==m.from||min(next.at)!==min(m.at);
   const vt=viewText(m.text);const fav=m.fav?' fav':'';
   let bub;
-  if(m.img){bub=`<div class="bub ph${m.land?' land':''}${fav}" data-img="${esc(m.img)}"><img src="${esc(imgURL(m.img))}" alt="보낸 사진">${vt?`<div class="cap">${linkify(vt)}</div>`:''}</div>`}
+  if(m.img){const rr=phRatio(m.img);bub=`<div class="bub ph${m.land?' land':''}${fav}" data-img="${esc(m.img)}"><img src="${esc(imgURL(m.img))}" alt="보낸 사진"${rr?` style="aspect-ratio:${rr}"`:''}>${vt?`<div class="cap">${linkify(vt)}</div>`:''}</div>`}
   else if(m.music){const rest=viewText(m.text).replace(MUSIC_URL,'').replace(SONG_FULL,'').trim();bub=`<div class="bub mub${fav}">${rest?`<div class="mu-x">${linkify(rest)}</div>`:''}${musicCard(m.music,m.id)}</div>`}
   else if(m.call){bub=`<div class="bub callb${fav}" data-call><svg viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4-2 1.6a12 12 0 0 0 6.3 6.3l1.6-2 4 1.4v2.6a2 2 0 0 1-2.1 2A16.5 16.5 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z"/></svg>${m.call.missed?'부재중 전화':'음성통화 '+fmtDur(m.call.sec||0)}</div>`}
   else if(m.emo){const e=emoById(m.emo);bub=e?`<div class="bub emo${fav}"><img src="${esc(e.url)}" alt="${esc(e.name)}"></div>`:`<div class="bub${fav}">(이모티콘: ${esc(m.emoName||'')})</div>`}
@@ -1431,6 +1431,11 @@ async function commentQ(day,text){text=(text||'').trim();if(!text)return;const i
  catch(e){toast('댓글을 못 받았어요. '+errText(e),3000)}
  finally{delete qBusy[day];renderUs()}}
 
+/* ---------- 사진 비율 (원래 모양대로) ---------- */
+var PHR={};try{PHR=JSON.parse(localStorage.getItem('bbo.phr')||'{}')}catch{}
+function phRatio(k){return (PHR||{})[k]||''}
+document.addEventListener('load',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||!im.closest)return;const b=im.closest('.bub.ph[data-img]');if(!b||!im.naturalWidth)return;
+ const r=Math.min(2,Math.max(.5,im.naturalWidth/im.naturalHeight)).toFixed(3);im.style.aspectRatio=r;const k=b.dataset.img;if(PHR[k]!==r){PHR[k]=r;try{localStorage.setItem('bbo.phr',JSON.stringify(PHR))}catch{}}},true);
 /* ---------- 캡처 ---------- */
 let capMode=false,capSel=new Set(),capHide=false,capBlob=null,h2i=null;
 function startCap(id){capMode=true;capSel=new Set(id?[id]:[]);capHide=false;$('#chat .head').style.display='none';$('#capBar').classList.add('on');$('#emoPanel').classList.remove('on');updCap();render()}
@@ -1454,7 +1459,8 @@ $('#capGo').onclick=async()=>{if(!capSel.size)return;const btn=$('#capGo');btn.d
    if(capHide){c.querySelectorAll('.av').forEach(a=>{a.innerHTML='';a.style.background='#c9d3dd'});c.querySelectorAll('.nm').forEach(n=>n.textContent='')}
    box.appendChild(c)}
   $('#app').appendChild(box);
-  await Promise.all([...box.querySelectorAll('img')].map(im=>im.decode?.().catch(()=>{})));
+  await Promise.all([...box.querySelectorAll('img')].map(async im=>{const src=im.currentSrc||im.src;if(src&&!src.startsWith('data:')){try{im.src=await toDataURL(src)}catch{}}await im.decode?.().catch(()=>{})}));
+  for(const el of box.querySelectorAll('*')){const bi=el.style.backgroundImage;const mm=bi&&/url\(["']?([^"')]+)["']?\)/.exec(bi);if(mm&&!mm[1].startsWith('data:')){try{el.style.backgroundImage=`url("${await toDataURL(mm[1])}")`}catch{}}}
   const opt={pixelRatio:2,cacheBust:false,width:box.offsetWidth,height:box.offsetHeight,style:{position:'static',left:'0',top:'0',margin:'0'}};const F=theme.fonts.find(f=>f.id===theme.font);
   if(F){try{opt.fontEmbedCSS=`@font-face{font-family:"MyFont";src:url("${await toDataURL(F.url)}")}`}catch{opt.skipFonts=true}}else opt.skipFonts=true;
   const safari=/Safari/.test(navigator.userAgent)&&!/Chrome|CriOS|Android/.test(navigator.userAgent);
