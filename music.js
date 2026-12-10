@@ -5,7 +5,7 @@
    - 못 읽는 링크(멜론, 짧은 링크 등)는 예전처럼 제목을 물어봄 */
 (function () {
 'use strict';
-const COVER_KEY = 'bbo.songs2';  // 검색어 -> {cover, url}
+const COVER_KEY = 'bbo.songs3';  // 검색어 -> {cover, url, at}
 
 function jsonp(url, ms = 7000) {
   return new Promise((res, rej) => {
@@ -56,7 +56,17 @@ async function itunesFind(artist, title) {
   try {
     const d = await jsonp('https://api.deezer.com/search?output=jsonp&limit=1&q=' + encodeURIComponent(term));
     const x = d && d.data && d.data[0];
-    if (x) return { title: x.title, artist: x.artist && x.artist.name, cover: (x.album && (x.album.cover_medium || x.album.cover)) || '', url: '' };
+    if (x) {
+      // Deezer 곡 링크로 song.link에 물어서 애플뮤직 곡 주소를 받아 옴
+      let url = '';
+      if (x.link) {
+        try {
+          const L = await getJSON('https://api.song.link/v1-alpha.1/links?userCountry=KR&url=' + encodeURIComponent(x.link), 9000);
+          url = (L && L.linksByPlatform && L.linksByPlatform.appleMusic && L.linksByPlatform.appleMusic.url) || '';
+        } catch (e) { MLOG('songlink', e.message); }
+      }
+      return { title: x.title, artist: x.artist && x.artist.name, cover: (x.album && (x.album.cover_medium || x.album.cover)) || '', url };
+    }
   } catch (e) { MLOG('deezer', e.message); }
   return null;
 }
@@ -101,8 +111,9 @@ function saveCover(k, v) { const c = coverCache(); c[k] = v; const ks = Object.k
 const pending = new Map();
 function coverFor(q) {
   const c = coverCache();
-  if (q in c) return Promise.resolve(c[q]);
-  if (!pending.has(q)) pending.set(q, itunesFind('', q).then(r => { const v = { cover: (r && r.cover) || '', url: (r && r.url) || '' }; if (v.cover || v.url) saveCover(q, v); return v; }, () => ({})).finally(() => setTimeout(() => pending.delete(q), 1000)));
+  // 애플뮤직 링크를 아직 못 찾은 노래는 6시간 뒤에 다시 찾아봄
+  if (q in c && (c[q].url || Date.now() - (c[q].at || 0) < 6 * 3600e3)) return Promise.resolve(c[q]);
+  if (!pending.has(q)) pending.set(q, itunesFind('', q).then(r => { const v = { cover: (r && r.cover) || '', url: (r && r.url) || '', at: Date.now() }; if (v.cover || v.url) saveCover(q, v); return v; }, () => ({})).finally(() => setTimeout(() => pending.delete(q), 1000)));
   return pending.get(q);
 }
 function paintCover(el, src) {
