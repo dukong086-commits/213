@@ -5,7 +5,7 @@
    - 못 읽는 링크(멜론, 짧은 링크 등)는 예전처럼 제목을 물어봄 */
 (function () {
 'use strict';
-const COVER_KEY = 'bbo.covers';
+const COVER_KEY = 'bbo.songs';  // 검색어 -> {cover, url}
 
 function jsonp(url, ms = 7000) {
   return new Promise((res, rej) => {
@@ -48,7 +48,7 @@ async function itunesFind(artist, title) {
   if (!term) return null;
   const j = await jsonp('https://itunes.apple.com/search?entity=song&limit=1&country=kr&term=' + encodeURIComponent(term));
   const r = j && j.results && j.results[0];
-  return r ? { title: r.trackName, artist: r.artistName, cover: big(r.artworkUrl100) } : null;
+  return r ? { title: r.trackName, artist: r.artistName, cover: big(r.artworkUrl100), url: r.trackViewUrl || '' } : null;
 }
 
 /* 링크 → {title, artist, cover} 또는 null */
@@ -90,7 +90,7 @@ const pending = new Map();
 function coverFor(q) {
   const c = coverCache();
   if (q in c) return Promise.resolve(c[q]);
-  if (!pending.has(q)) pending.set(q, itunesFind('', q).then(r => { const v = (r && r.cover) || ''; saveCover(q, v); return v; }, () => '').finally(() => setTimeout(() => pending.delete(q), 1000)));
+  if (!pending.has(q)) pending.set(q, itunesFind('', q).then(r => { const v = { cover: (r && r.cover) || '', url: (r && r.url) || '' }; saveCover(q, v); return v; }, () => ({})).finally(() => setTimeout(() => pending.delete(q), 1000)));
   return pending.get(q);
 }
 function paintCover(el, src) {
@@ -102,7 +102,16 @@ function fill(root) {
   for (const el of (root.querySelectorAll ? root.querySelectorAll('.mu-art[data-cq], .mu-art[data-cover]') : [])) {
     if (el.dataset.done) continue; el.dataset.done = '1';
     if (el.dataset.cover) { paintCover(el, el.dataset.cover); continue; }
-    coverFor(el.dataset.cq).then(src => paintCover(el, src));
+    coverFor(el.dataset.cq).then(v => {
+      v = v || {};
+      paintCover(el, v.cover);
+      // 오빠가 추천한 노래: 애플뮤직 곡 링크로 바꾸고, 대화에도 저장해 둠
+      if (v.url) {
+        const l = el.parentNode && el.parentNode.querySelector('.mu-l');
+        if (l) { l.textContent = ''; const a = document.createElement('a'); a.href = v.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Apple Music에서 듣기'; l.appendChild(a); }
+        if (el.dataset.mid && window.__bboSongFound) window.__bboSongFound(el.dataset.mid, v);
+      }
+    });
   }
 }
 new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) fill(n.matches && n.matches('.mu-art') ? n.parentNode : n); })
