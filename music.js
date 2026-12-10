@@ -5,7 +5,7 @@
    - 못 읽는 링크(멜론, 짧은 링크 등)는 예전처럼 제목을 물어봄 */
 (function () {
 'use strict';
-const COVER_KEY = 'bbo.songs';  // 검색어 -> {cover, url}
+const COVER_KEY = 'bbo.songs2';  // 검색어 -> {cover, url}
 
 function jsonp(url, ms = 7000) {
   return new Promise((res, rej) => {
@@ -46,10 +46,22 @@ function cleanYT(title, author) {
 async function itunesFind(artist, title) {
   const term = [artist, title].filter(Boolean).join(' ').trim();
   if (!term) return null;
-  const j = await jsonp('https://itunes.apple.com/search?entity=song&limit=1&country=kr&term=' + encodeURIComponent(term));
+  const u = 'https://itunes.apple.com/search?entity=song&limit=1&country=kr&term=' + encodeURIComponent(term);
+  // 1) 일반 요청 → 2) 안 되면 JSONP 방식 → 3) 그래도 안 되면 Deezer에서 커버만
+  let j = null;
+  try { j = await getJSON(u); } catch (e) { MLOG('itunes fetch', e.message); }
+  if (!j) { try { j = await jsonp(u); } catch (e) { MLOG('itunes jsonp', e.message); } }
   const r = j && j.results && j.results[0];
-  return r ? { title: r.trackName, artist: r.artistName, cover: big(r.artworkUrl100), url: r.trackViewUrl || '' } : null;
+  if (r) return { title: r.trackName, artist: r.artistName, cover: big(r.artworkUrl100), url: r.trackViewUrl || '' };
+  try {
+    const d = await jsonp('https://api.deezer.com/search?output=jsonp&limit=1&q=' + encodeURIComponent(term));
+    const x = d && d.data && d.data[0];
+    if (x) return { title: x.title, artist: x.artist && x.artist.name, cover: (x.album && (x.album.cover_medium || x.album.cover)) || '', url: '' };
+  } catch (e) { MLOG('deezer', e.message); }
+  return null;
 }
+/* 문제 찾기용 기록: 설정 없이도 콘솔과 window.__bboMusicLog 에 남김 */
+function MLOG(...a) { (window.__bboMusicLog = window.__bboMusicLog || []).push(a.join(' ')); console.warn('[music]', ...a); }
 
 /* 링크 → {title, artist, cover} 또는 null */
 async function lookup(url) {
@@ -90,7 +102,7 @@ const pending = new Map();
 function coverFor(q) {
   const c = coverCache();
   if (q in c) return Promise.resolve(c[q]);
-  if (!pending.has(q)) pending.set(q, itunesFind('', q).then(r => { const v = { cover: (r && r.cover) || '', url: (r && r.url) || '' }; saveCover(q, v); return v; }, () => ({})).finally(() => setTimeout(() => pending.delete(q), 1000)));
+  if (!pending.has(q)) pending.set(q, itunesFind('', q).then(r => { const v = { cover: (r && r.cover) || '', url: (r && r.url) || '' }; if (v.cover || v.url) saveCover(q, v); return v; }, () => ({})).finally(() => setTimeout(() => pending.delete(q), 1000)));
   return pending.get(q);
 }
 function paintCover(el, src) {
