@@ -2,8 +2,8 @@
    - _blob/<id> 주소로 요청한 사진·글꼴을 IndexedDB에서 꺼내 보여 줌
    - 앱 파일을 저장해 두어 인터넷이 약해도 열리게 함
    - 폰 알림(Web Push)이 오면 캐릭터 메시지를 만들어 대화에 넣고 알림으로 보여 줌 */
-importScripts('today.js?v=8');  // 고치면 숫자를 올려서 새 파일을 받게 함
-const SHELL = 'bbo-shell-v2';
+importScripts('today.js?v=9');  // 고치면 숫자를 올려서 새 파일을 받게 함
+const SHELL = 'bbo-shell-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -53,7 +53,11 @@ self.addEventListener('fetch', e => {
   // 앱 파일: 인터넷 먼저, 안 되면 저장해 둔 것
   e.respondWith((async () => {
     try {
-      const r = await fetch(e.request, { cache: 'no-cache' }); // 항상 새 버전인지 확인
+      // 항상 새 버전인지 확인. 아이폰은 페이지 이동 요청에 옵션을 붙이면 오류가 나서 주소로 새로 만듦
+      let req;
+      try { req = e.request.mode === 'navigate' ? new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) : new Request(e.request, { cache: 'no-cache' }); }
+      catch { req = e.request; }
+      const r = await fetch(req);
       if (r.ok) { const c = await caches.open(SHELL); c.put(e.request, r.clone()); }
       return r;
     } catch (er) {

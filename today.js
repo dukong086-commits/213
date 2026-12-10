@@ -195,6 +195,19 @@ async function setLocation() {
 /* ---------- 폰 알림 켜기 ---------- */
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+/* 알림 담당(서비스 워커)이 멈춰 있으면 다시 등록하고 켜질 때까지 기다림 */
+async function activeReg() {
+  let reg = await navigator.serviceWorker.getRegistration();
+  if (!reg || !reg.active) {
+    reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+    const w = reg.installing || reg.waiting;
+    if (w && !reg.active) await new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('알림 담당이 아직 준비가 안 됐어요. 앱을 닫았다 다시 열고 눌러 주세요.')), 15000);
+      w.addEventListener('statechange', () => { if (w.state === 'activated') { clearTimeout(t); res(); } else if (w.state === 'redundant') { clearTimeout(t); rej(new Error('알림 담당을 켜지 못했어요. 앱을 닫았다 다시 열어 주세요.')); } });
+    });
+  }
+  return reg;
+}
 async function vapidKeys() {
   let v = await window.__bbo.kvGet('vapid');
   if (v && v.publicKey && v.privateKey) return v;
@@ -214,7 +227,7 @@ async function enablePush() {
   }
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') return alert('알림이 꺼져 있어요. 폰 설정에서 이 앱의 알림을 허용해 주세요.');
-  const reg = await navigator.serviceWorker.ready;
+  const reg = await activeReg();
   const v = await vapidKeys();
   let sub = await reg.pushManager.getSubscription();
   if (sub) {
@@ -251,7 +264,7 @@ function showPushConfig(conf) {
       const a = e.target.closest('button')?.dataset.a; const msg = o.querySelector('.msg');
       if (a === 'close' || e.target === o) o.style.display = 'none';
       if (a === 'copy') { const ta = o.querySelector('textarea'); ta.select(); try { await navigator.clipboard.writeText(ta.value); msg.textContent = '복사했어요'; } catch { document.execCommand('copy'); msg.textContent = '복사했어요'; } }
-      if (a === 'test') { const reg = await navigator.serviceWorker.ready; await reg.showNotification('bbo', { body: '알림이 잘 와요 ♡', icon: 'icon-192-v2.png', badge: 'icon-192-v2.png' }); msg.textContent = '알림을 보냈어요. 안 보이면 폰의 알림 설정을 확인해 주세요.'; }
+      if (a === 'test') { const reg = await activeReg(); await reg.showNotification('bbo', { body: '알림이 잘 와요 ♡', icon: 'icon-192-v2.png', badge: 'icon-192-v2.png' }); msg.textContent = '알림을 보냈어요. 안 보이면 폰의 알림 설정을 확인해 주세요.'; }
     });
   }
   o.querySelector('textarea').value = conf;
