@@ -252,3 +252,6 @@ html.skin-retro .rp{font-size:12px}
 html.skin-retro .res span{font-size:12px}
 html.skin-retro details.log summary{font-size:12px}
 html.skin-retro :is(#today,#us,.ov:not(#ovCap)) .brief .bub{font-size:12px;padding:7px 11px}
+
+/* 확인 창(취소/삭제) 버튼이 화면 밖으로 밀려나던 문제: 두 버튼이 반씩 나눠 가져요 */
+html.skin-retro .sheet .acts .btn{flex:1 1 0;width:auto;min-width:0}
