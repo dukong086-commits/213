@@ -187,3 +187,5 @@ html.skin-retro :is(#gemOv,#pushOv) h2{font-size:13px!important}
 @media (prefers-color-scheme:dark){#tapFx .tapR{border-color:#eee;box-shadow:0 0 0 1px rgba(0,0,0,.5)}}
 html.skin-retro .wcard :is(div,span,p,b,small,button):not(.rank):not(.rank *){font-size:11px}
 html.skin-retro .sp :is(button,span,small,div){font-size:10.5px}
+html.skin-retro .rank{display:flex;align-items:center;justify-content:center;gap:0;letter-spacing:-1px}
+html.skin-retro .rank small{font-size:9px;font-weight:600;margin:6px 0 0 1px;letter-spacing:0}
