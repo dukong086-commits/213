@@ -132,20 +132,42 @@ st.textContent = '.mu-art.has-img{background:none!important;overflow:hidden}.mu-
 document.head.appendChild(st);
 
 /* 30초 미리듣기 찾기 (아이팟 플레이리스트용). 찾은 건 기억해 둬요 */
-const PKEY = 'bbo.prev1';
+const PKEY = 'bbo.prev2';
 let PREV = {}; try { PREV = JSON.parse(localStorage.getItem(PKEY) || '{}'); } catch (e) {}
+/* 미리듣기 찾기: 한국 스토어엔 곡이 거의 없어서 일본·미국 스토어와 디저까지 차례로 찾아요 */
+const tidy = t => String(t || '').replace(/\s*[-–—]\s*(radio|single|album|original|tv|short|full)?\s*(version|ver\.?|edit|mix|remaster(ed)?( \d{4})?)\s*$/i, '')
+  .replace(/\s*[(\[（【][^)\]）】]*[)\]）】]\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+async function tryJSON(u, cbParam) {
+  let j = null;
+  try { j = await getJSON(u, 6000); } catch (e) {}
+  if (!j) { try { j = await jsonp(u, 7000); } catch (e) {} }
+  return j;
+}
+async function itPrev(term, cc) {
+  const u = 'https://itunes.apple.com/search?entity=song&limit=5&country=' + cc + '&term=' + encodeURIComponent(term);
+  const j = await tryJSON(u);
+  const r = j && (j.results || []).find(x => x.previewUrl);
+  return r ? { preview: r.previewUrl, cover: big(r.artworkUrl100), title: r.trackName, artist: r.artistName } : null;
+}
+async function dzPrev(term) {
+  const u = 'https://api.deezer.com/search?limit=5&output=jsonp&q=' + encodeURIComponent(term);
+  let j = null; try { j = await jsonp(u, 7000); } catch (e) {}
+  const r = j && (j.data || []).find(x => x.preview);
+  return r ? { preview: r.preview, cover: (r.album && (r.album.cover_big || r.album.cover_medium)) || '', title: r.title, artist: r.artist && r.artist.name } : null;
+}
 async function previewFind(artist, title) {
   const k = (artist + '|' + title).toLowerCase();
   if (PREV[k]) return PREV[k];
-  const term = [artist, title].filter(Boolean).join(' ').trim();
-  if (!term) return null;
-  const u = 'https://itunes.apple.com/search?entity=song&limit=1&country=kr&term=' + encodeURIComponent(term);
-  let j = null;
-  try { j = await getJSON(u); } catch (e) {}
-  if (!j) { try { j = await jsonp(u); } catch (e) {} }
-  const r = j && j.results && j.results[0];
-  if (!r || !r.previewUrl) return null;
-  const v = { preview: r.previewUrl, cover: big(r.artworkUrl100), title: r.trackName, artist: r.artistName };
+  const t2 = tidy(title);
+  const terms = [...new Set([[artist, title].filter(Boolean).join(' ').trim(), [artist, t2].filter(Boolean).join(' ').trim(), t2].filter(Boolean))];
+  if (!terms.length) return null;
+  let v = null;
+  for (const term of terms) {
+    for (const cc of ['kr', 'jp', 'us']) { v = await itPrev(term, cc); if (v) break; }
+    if (!v) v = await dzPrev(term);
+    if (v) break;
+  }
+  if (!v) return null;
   PREV[k] = v; try { localStorage.setItem(PKEY, JSON.stringify(PREV)); } catch (e) {}
   return v;
 }
