@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>bbo..(♡)</title>
 <meta name="claude:search" content="카카오톡처럼 생긴 개인용 AI 캐릭터 메신저. 내가 만든 캐릭터와 말풍선으로 대화하고, 하루 한 통 편지를 받고, 기억과 프롬프트를 직접 고칠 수 있다. 아이폰 카톡 테마 파일(.ktheme)과 글꼴 파일(.ttf)을 넣어 채팅방 모양과 글씨체를 바꿀 수 있고, 직접 넣은 이모티콘을 주고받고, 하트를 모아 상점에서 쓰고, 교환일기를 쓰고, 고른 말풍선을 이미지로 캡처하고, 오늘 탭에서 날씨·별자리 운세·할 일과 캘린더를 보고, 노래를 주고받고, 매일 커플 질문에 함께 답하고 캘린더 일정에 한 줄 답장을 받고, 디데이·오늘의 기분·밸런스 게임을 하며 반려동물을 키우고, 카톡처럼 AI의 프로필 창(프사·배경·상태메시지)을 볼 수 있다.">
 <meta name="theme-color" content="#fedde7">
@@ -516,6 +516,7 @@ details.log summary{font-size:14px;font-weight:600;cursor:pointer;padding:6px 0}
 <script src="shim.js"></script>
 <script src="today.js"></script>
 <script src="music.js"></script>
+<script src="skin.js"></script>
 <script>
 {
 'use strict';
@@ -1658,7 +1659,7 @@ function renderSettings(){
   <div class="row2"><button class="btn pri" id="bMemSave">기억 저장</button><button class="btn" id="bMemRun">지금 다시 정리</button></div>
   <details class="log"><summary>지난 기억 ${(mem.log||[]).length}개</summary>${[...(mem.log||[])].reverse().map(x=>`<div class="logi"><small>${esc((x.at||'').slice(0,16).replace('T',' '))}</small>${esc(x.summary)}</div>`).join('')}</details>
  </section>
- <section class="sec"><h2>앱 디자인</h2><p class="help">채팅방은 테마 그대로 두고, 나머지 화면의 모양을 골라요.</p><div class="row2"><button class="btn" data-skin="retro">레트로 (그레이·화이트)</button><button class="btn" data-skin="kakao">카톡 기본</button></div></section>
+ <section class="sec"><h2>앱 디자인</h2><p class="help">채팅방은 테마 그대로 두고, 나머지 화면의 모양을 골라요.</p><div class="row2"><button class="btn" data-skin="retro">레트로 (그레이·화이트)</button><button class="btn" data-skin="kakao">카톡 기본</button></div><div class="row2"><button class="btn" data-tapopt="bbo.tapSound">클릭 소리</button><button class="btn" data-tapopt="bbo.tapFx">물결</button></div><p class="help">클릭 소리는 무음 모드일 땐 안 나고, 듣던 음악도 멈추지 않아요.</p></section>
  <section class="sec"><h2>테마</h2><p class="help">아이폰 카카오톡 테마 파일(.ktheme)을 넣으면 채팅방 색·말풍선·배경이 그대로 바뀌어요. 색은 아래에서 하나씩 고칠 수도 있어요.</p>
   <div class="row2"><button class="btn pri" id="bKt">테마 파일 넣기</button><button class="btn" id="bBgImg">배경 사진</button>${theme.active?'<button class="btn" id="bDef">기본 테마로</button>':''}</div>
   <input type="file" id="fKt" hidden><input type="file" id="fBg" accept="image/*" hidden>
