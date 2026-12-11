@@ -255,3 +255,21 @@ html.skin-retro :is(#today,#us,.ov:not(#ovCap)) .brief .bub{font-size:12px;paddi
 
 /* 확인 창(취소/삭제) 버튼이 화면 밖으로 밀려나던 문제: 두 버튼이 반씩 나눠 가져요 */
 html.skin-retro .sheet .acts .btn{flex:1 1 0;width:auto;min-width:0}
+
+/* 댓글창 (블로그 댓글 느낌) */
+html.skin-retro .cmts{border-top:1px solid var(--r-ink);margin-top:12px}
+html.skin-retro .cmh{font-size:11px;padding:6px 2px;border-bottom:1px solid var(--r-line2)}
+html.skin-retro .cmh b{color:var(--r-ink)}
+html.skin-retro .cmt{padding:8px 2px;gap:8px;border-bottom:1px dotted var(--r-line2)}
+html.skin-retro .cmt .av{width:22px;height:22px}
+html.skin-retro .cmw b{font-size:11px}
+html.skin-retro .cmw time{font-size:9.5px;color:var(--r-faint)}
+html.skin-retro .cmx{font-size:12px;line-height:1.6}
+html.skin-retro .cmIn{border:1px solid var(--r-line2);border-radius:2px;background:var(--r-bg);padding:5px 5px 5px 7px;gap:6px}
+html.skin-retro .cmIn .av{width:20px;height:20px}
+html.skin-retro .cmIn textarea{font-size:12px}
+html.skin-retro .cmGo{font-size:11px;padding:3px 9px;border-radius:2px;border:1px solid var(--r-line2);background:linear-gradient(180deg,var(--r-g1),var(--r-g2));color:var(--r-ink)}
+/* 우리 탭 큰 프사 규칙(44px)이 답변·댓글 프사까지 키우던 것 되돌리기 */
+html.skin-retro :is(#us,#settings,.ov) .ans .who .av{width:20px;height:20px;font-size:9px}
+html.skin-retro :is(#us,#settings,.ov) .cmt .av{width:24px!important;height:24px!important;font-size:9px}
+html.skin-retro :is(#us,#settings,.ov) .cmIn .av{width:20px!important;height:20px!important;font-size:9px}

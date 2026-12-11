@@ -330,9 +330,21 @@ button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulati
 .ans p{margin:0;white-space:pre-wrap;font-size:15px}
 .ans.lock p{filter:blur(5px);user-select:none}
 .ans .lockt{font-size:13px;color:var(--sub)}
-.cmts{margin-top:10px;display:flex;flex-direction:column;gap:6px}
-.cmt{font-size:14px;padding:8px 12px;border-radius:12px;background:var(--bg);white-space:pre-wrap}
-.cmt b{font-size:12px;margin-right:6px}
+.cmts{margin-top:14px;border-top:1px solid var(--ink);display:flex;flex-direction:column}
+.cmh{font-size:12px;font-weight:700;padding:8px 2px;border-bottom:1px solid var(--line)}
+.cmh b{color:var(--accent)}
+.cmt{display:flex;gap:9px;padding:10px 2px;border-bottom:1px dotted var(--line)}
+.cmt .av{width:28px;height:28px;font-size:11px}
+.cmb{flex:1;min-width:0}
+.cmw{display:flex;align-items:baseline;gap:6px;margin-bottom:2px}
+.cmw b{font-size:12.5px}
+.cmw time{font-size:10.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.cmx{font-size:13.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmTyping{color:var(--sub)}
+.cmIn{display:flex;align-items:flex-end;gap:8px;margin-top:10px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.cmIn .av{width:24px;height:24px;font-size:10px;align-self:center}
+.cmIn textarea{flex:1;min-width:0;border:0;outline:0;background:transparent;resize:none;font:inherit;font-size:16px;line-height:1.4;padding:3px 0;color:inherit;max-height:120px}
+.cmGo{flex:none;font-size:12px;font-weight:700;padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .qin{display:flex;gap:8px;margin-top:10px;align-items:flex-end}
 .qin textarea{flex:1}
 .qlist button{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;padding:12px 2px;border-bottom:1px solid var(--line)}
@@ -1236,8 +1248,7 @@ async function makeBrief(force){if(!sample||briefBusy)return;const t=stamp().sli
 function diaryCard(day){const q=cqs[day];if(!q)return '';const past=day!==letterDay();if(past&&!q.dMe)return '';const busy=qBusy['d'+day];
  return `<div class="ucard" data-q="${esc(day)}"><b>교환일기</b>${q.dMe?`<div class="ans"><div class="who"><span class="av">${usMeAv()}</span>${esc(usMeName())}의 일기</div><p>${esc(q.dMe.text)}</p></div>
   <div class="ans"><div class="who"><span class="av">${usAiAv()}</span>${esc(usAiName())}의 일기</div>${q.dAi?`<p>${esc(q.dAi.text)}</p>`:`<div class="lockt">${busy?'일기 쓰는 중…':'아직 안 썼어요'}</div>`}</div>
-  ${q.dAi?`<div class="cmts">${(q.dCom||[]).map(c=>`<div class="cmt"><b>${esc(c.from==='ai'?usAiName():usMeName())}</b>${esc(c.text)}</div>`).join('')}${busy==='c'?'<div class="cmt">…</div>':''}</div>
-  <div class="qin"><textarea class="inp" rows="1" data-dc placeholder="댓글 달기"></textarea><button class="btn" data-dcs>등록</button></div>`:''}`:
+  ${q.dAi?cmtBox(q.dCom,busy,'dc'):''}`:
   `<p class="empty" style="padding:6px 0;text-align:left">오늘 하루를 적으면 ${esc(usAiName())}도 자기 하루를 일기로 써 줘요.</p><div class="qin"><textarea class="inp" rows="4" data-dia placeholder="오늘의 일기"></textarea><button class="btn pri" data-dsend>쓰기</button></div>`}</div>`}
 async function writeDiary(day,text){text=(text||'').trim();if(!text){toast('일기를 써 주세요');return}if(!sample){toast('이 화면에선 답장 기능을 쓸 수 없어요');return}
  await mutateQ(day,d=>{if(d.dMe)return false;d.dMe={text,at:stamp()}}).catch(e=>toast(errText(e)));earn('diary',5,1);
@@ -1369,8 +1380,13 @@ function qCard(day,full){const q=cqs[day];if(!q)return '';const me=q.me,ai=q.ai,
  return `<div class="ucard" data-q="${esc(day)}"><div class="qno">#${q.no} · ${dateLabel(day)}</div><div class="qtext">${esc(q.q)}</div>
  ${me?`<div class="ans"><div class="who"><span class="av">${usMeAv()}</span>${esc(usMeName())}</div><p>${esc(me.text)}</p></div>`:`<div class="qin"><textarea class="inp" rows="3" data-qa placeholder="내 답 쓰기"></textarea><button class="btn pri" data-qsend>답하기</button></div>`}
  <div class="ans${ai&&!me?' lock':''}"><div class="who">${av}${esc(usAiName())}</div>${ai?`<p>${esc(ai.text)}</p>${!me?'<div class="lockt">내가 답하면 볼 수 있어요</div>':''}`:`<div class="lockt">${busy?'답 쓰는 중…':me?'아직 답하지 않았어요':'내가 답하면 '+esc(usAiName())+'도 답해요'}</div>`}</div>
- ${me&&ai?`<div class="cmts">${(q.comments||[]).map(c=>`<div class="cmt"><b>${esc(c.from==='ai'?aiName():meName())}</b>${esc(c.text)}</div>`).join('')}${busy==='c'?'<div class="cmt">…</div>':''}</div>
- <div class="qin"><textarea class="inp" rows="1" data-qc placeholder="댓글 달기"></textarea><button class="btn" data-qcs>등록</button></div>`:''}</div>`}
+ ${me&&ai?cmtBox(q.comments,busy,'qc'):''}</div>`}
+/* 댓글창: 블로그 댓글처럼 '댓글 N' 머리줄, 프사·이름·시간, 아래 입력칸 */
+function cmTime(at){const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(at||'');return m?`${+m[2]}.${+m[3]} ${m[4]}:${m[5]}`:''}
+function cmtBox(list,busy,k){list=list||[];
+ const one=c=>{const ai=c.from==='ai';return `<div class="cmt${ai?' ai':''}"><span class="av">${ai?usAiAv():usMeAv()}</span><div class="cmb"><div class="cmw"><b>${esc(ai?usAiName():usMeName())}</b><time>${cmTime(c.at)}</time></div><div class="cmx">${esc(c.text)}</div></div></div>`};
+ return `<div class="cmts"><div class="cmh">댓글 <b>${list.length}</b></div>${list.map(one).join('')}${busy==='c'?`<div class="cmt ai"><span class="av">${usAiAv()}</span><div class="cmb"><div class="cmw"><b>${esc(usAiName())}</b></div><div class="cmx cmTyping">댓글 쓰는 중…</div></div></div>`:''}
+ <div class="cmIn"><span class="av">${usMeAv()}</span><textarea rows="1" data-${k} placeholder="댓글을 남겨 주세요"></textarea><button class="cmGo" data-${k}s>등록</button></div></div>`}
 /* 아이팟 플레이리스트: 주고받은 노래 전부 (최신 먼저, 같은 곡은 한 번) */
 window.__bboSongs=async()=>{const days={};try{const sn=await refs.days.get();sn.docs.forEach(d=>{days[d.id]=d.data().msgs||[]})}catch{}
  Object.assign(days,oldDays,liveDays);const out=[],seen=new Set();
