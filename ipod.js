@@ -1,5 +1,6 @@
 /* 아이팟 플레이리스트: 주고받은 노래를 커버플로우로 넘겨 보고 30초 미리듣기 */
 (function () {
+  function nmGa(x){x=String(x||'');var c=x.charCodeAt(x.length-1);return (c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?x+'이가':x+'가'}
   var css = `
 #podOv{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.45);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif!important;letter-spacing:-.2px}
 #podOv *{font-family:inherit!important;box-sizing:border-box}
@@ -79,7 +80,7 @@
   function sub(s) {
     var n = (window.__bboNames && window.__bboNames()) || { ai: '오빠', me: '나' };
     var d = /(\d{4})-(\d{2})-(\d{2})/.exec(s.date || '');
-    return (s.artist ? s.artist + ' · ' : '') + (s.from === 'ai' ? n.ai + '가 보냄' : n.me + '가 보냄') + (d ? ' · ' + (+d[2]) + '/' + (+d[3]) : '');
+    return (s.artist ? s.artist + ' · ' : '') + nmGa(s.from === 'ai' ? n.ai : n.me) + ' 보냄' + (d ? ' · ' + (+d[2]) + '/' + (+d[3]) : '');
   }
 
   function setI(i) {
