@@ -28,6 +28,9 @@
 .ipBar{flex:1;height:2px;margin:0 6px;background:#d9d9d9;border-radius:99px;position:relative}
 .ipBar i{position:absolute;left:0;top:0;bottom:0;width:0;background:#222;border-radius:99px}
 .ipTm{flex:none;width:30px;text-align:right;font-size:9.5px;color:#888;font-variant-numeric:tabular-nums}
+.ipSp{flex:none;display:none;height:80px;background:#121212;border-bottom:1px solid #ddd}
+.ipSp.on{display:block}
+.ipSp iframe{display:block;width:100%;height:80px;border:0}
 .ipLs{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .ipRow{display:flex;align-items:center;gap:9px;padding:6px 10px;border-bottom:1px solid #ececec;color:#222;cursor:pointer}
 .ipN{width:16px;flex:none;text-align:right;font-size:10px;color:#aaa}
@@ -49,14 +52,14 @@
 .podt b{display:block;font-size:12px}
 .podt small{font-size:10.5px;color:var(--sub)}
 .poda{color:var(--sub);font-size:16px}
-@media (prefers-color-scheme:dark){.ipod{filter:invert(1) hue-rotate(180deg)}.ipod img,.ipod .ipCf{filter:invert(1) hue-rotate(180deg)}.ipod .ipCf img{filter:none}}`;
+@media (prefers-color-scheme:dark){.ipod{filter:invert(1) hue-rotate(180deg)}.ipod img,.ipod .ipCf,.ipod .ipSp{filter:invert(1) hue-rotate(180deg)}.ipod .ipCf img{filter:none}}`;
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   var ov = document.createElement('div'); ov.id = 'podOv';
   ov.innerHTML = '<div class="ipod"><div class="ipSb"><span class="ipPl">■</span><span class="ipTt">playlist</span><span class="ipBat"><i></i></span><button class="ipX" aria-label="닫기">×</button></div>'
     + '<div class="ipCf"><div class="ipCap"><b></b><small></small></div></div>'
     + '<div class="ipCt"><button class="ipB pv" aria-label="이전 곡">◀◀</button><button class="ipB pl" aria-label="재생">▶</button><button class="ipB nx" aria-label="다음 곡">▶▶</button><span class="ipBar"><i></i></span><span class="ipTm">0:30</span></div>'
-    + '<div class="ipLs"></div><div class="ipFt"><span class="ipCnt">0 songs</span><span>미리듣기 30초</span></div></div>';
+    + '<div class="ipSp"><div class="ipSpIn"></div></div><div class="ipLs"></div><div class="ipFt"><span class="ipCnt">0 songs</span><span class="ipMode">spotify · 미리듣기</span></div></div>';
   document.body.appendChild(ov);
   function q(s) { return ov.querySelector(s); }
   var cf = q('.ipCf'), ls = q('.ipLs'), capB = q('.ipCap b'), capS = q('.ipCap small');
@@ -114,7 +117,7 @@
 
   function fmt(t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
   function paint() {
-    var on = !audio.paused && playingI >= 0;
+    var on = spI >= 0 ? !spSt.paused : (!audio.paused && playingI >= 0);
     q('.ipPl').textContent = on ? '▶' : '■';
     q('.ipB.pl').textContent = on ? '❚❚' : '▶';
   }
@@ -134,6 +137,8 @@
   function play(i) {
     if (busy) return; var s = songs[i]; if (!s) return;
     setI(i);
+    if (spId(s)) { spPlay(i); paint(); return; }
+    spStop(); spBox.classList.remove('on');
     if (s.pv) { start(s.pv, i); paint(); return; }
     if (s.pv === '') { q('.ipTm').textContent = '없음'; toast('이 곡은 미리듣기가 없어요. ↗를 눌러 들어 보세요'); return; }
     busy = true; q('.ipTm').textContent = '…';
@@ -147,16 +152,59 @@
     }, function () { q('.ipTm').textContent = '0:30'; toast('미리듣기를 못 찾았어요. 잠깐 뒤에 다시 눌러 봐요'); })
       .then(function () { busy = false; paint(); });
   }
+  /* ---------- 스포티파이: 링크로 받은 곡은 스포티파이 플레이어로 바로 틀어요 ---------- */
+  function spId(s) { var m = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/([A-Za-z0-9]{10,})/.exec(s.url || ''); return m ? m[1] : ''; }
+  var spBox = q('.ipSp'), spCtl = null, spWait = [], spLoading = false, spSt = { paused: true, pos: 0, dur: 0 }, spI = -1, spEnded = false, spMode = '';
+  function spReady(cb) {
+    if (spCtl) return cb(spCtl);
+    spWait.push(cb); if (spLoading) return; spLoading = true;
+    var fail = setTimeout(spPlain, 6000);
+    window.onSpotifyIframeApiReady = function (API) {
+      var uri = 'spotify:track:' + spId(songs[spI] || songs[cur] || {});
+      if (spMode === 'plain') return;
+      API.createController(q('.ipSpIn'), { uri: uri, width: '100%', height: 80, theme: 'dark' }, function (c) {
+        clearTimeout(fail); if (spMode === 'plain') return; spMode = 'api'; spCtl = c;
+        c.addListener('playback_update', function (e) {
+          var d = e.data || {}; spSt = { paused: !!d.isPaused, pos: d.position || 0, dur: d.duration || 0 };
+          if (spI >= 0 && spSt.dur) {
+            q('.ipBar i').style.width = Math.min(100, spSt.pos / spSt.dur * 100) + '%';
+            q('.ipTm').textContent = '-' + fmt((spSt.dur - spSt.pos) / 1000);
+            if (!spSt.paused && spSt.pos > 0) spEnded = false;
+            if (!spEnded && spSt.paused && spSt.pos >= spSt.dur - 600 && spSt.pos > 0) { spEnded = true; if (spI + 1 < songs.length) play(spI + 1); }
+          }
+          paint();
+        });
+        var w = spWait; spWait = []; w.forEach(function (f) { f(c); });
+      });
+    };
+    var sc = document.createElement('script'); sc.src = 'https://open.spotify.com/embed/iframe-api/v1'; sc.async = true;
+    sc.onerror = spPlain; document.head.appendChild(sc);
+  }
+  // 플레이어 API가 안 불러와지면 그냥 스포티파이 창만 띄워요 (그 안의 ▶로 재생)
+  function spPlain() {
+    if (spCtl) return; spMode = 'plain'; spWait = [];
+    var id = spId(songs[spI] || songs[cur] || {}); if (!id) return;
+    q('.ipSpIn').innerHTML = '<iframe allow="autoplay; encrypted-media; clipboard-write" src="https://open.spotify.com/embed/track/' + id + '?theme=0"></iframe>';
+  }
+  function spPlay(i) {
+    var s = songs[i]; spI = i; spEnded = false; playingI = -1;
+    try { audio.pause(); } catch (e) {}
+    spBox.classList.add('on'); q('.ipTm').textContent = '…';
+    if (spMode === 'plain') { spPlain(); q('.ipTm').textContent = ''; return; }
+    spReady(function (c) { c.loadUri('spotify:track:' + spId(s)); setTimeout(function () { try { c.play(); } catch (e) {} }, 300); });
+  }
+  function spStop() { spI = -1; if (spCtl) try { spCtl.pause(); } catch (e) {} }
+
   function toast(t) { var el = document.getElementById('toast'); if (el && el.classList) { el.textContent = t; el.classList.add('on'); setTimeout(function () { el.classList.remove('on'); }, 2500); } }
-  function toggle() { if (playingI === cur && !audio.paused) { audio.pause(); paint(); } else if (playingI === cur && audio.src && audio.src.indexOf('data:') !== 0 && audio.paused) { audio.play().then(paint, paint); } else play(cur); }
+  function toggle() { if (spI === cur && spCtl) { spCtl.togglePlay(); return; } if (spI === cur && !spCtl) return; if (playingI === cur && !audio.paused) { audio.pause(); paint(); } else if (playingI === cur && audio.src && audio.src.indexOf('data:') !== 0 && audio.paused) { audio.play().then(paint, paint); } else play(cur); }
   audio.addEventListener('timeupdate', function () { if (audio.src.indexOf('data:') === 0) return; var d = audio.duration || 30; q('.ipBar i').style.width = (audio.currentTime / d * 100) + '%'; q('.ipTm').textContent = '-' + fmt(d - audio.currentTime); });
   audio.addEventListener('ended', function () { if (playingI < 0 || audio.src.indexOf('data:') === 0) return; q('.ipBar i').style.width = '0'; if (playingI + 1 < songs.length) play(playingI + 1); else { playingI = -1; paint(); } });
   audio.addEventListener('pause', paint); audio.addEventListener('play', paint);
 
   q('.ipB.pl').onclick = toggle;
-  q('.ipB.pv').onclick = function () { if (audio.currentTime > 3 && playingI === cur) { audio.currentTime = 0; return; } var on = !audio.paused; setI(cur - 1); if (on) play(cur); };
-  q('.ipB.nx').onclick = function () { var on = !audio.paused; setI(cur + 1); if (on) play(cur); };
-  function close() { ov.classList.remove('on'); audio.pause(); }
+  q('.ipB.pv').onclick = function () { if (audio.currentTime > 3 && playingI === cur) { audio.currentTime = 0; return; } var on = !audio.paused || (spI >= 0 && !spSt.paused); setI(cur - 1); if (on) play(cur); };
+  q('.ipB.nx').onclick = function () { var on = !audio.paused || (spI >= 0 && !spSt.paused); setI(cur + 1); if (on) play(cur); };
+  function close() { ov.classList.remove('on'); audio.pause(); spStop(); }
   q('.ipX').onclick = close;
   ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
 
