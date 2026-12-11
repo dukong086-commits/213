@@ -9,6 +9,8 @@
 <script>/* 아이폰 상단 색: 지난번에 맞춘 테마 색을 열자마자 칠함 */try{var tc=localStorage.getItem('bbo.top');if(tc){document.querySelector('meta[name=theme-color]').content=tc;document.documentElement.style.backgroundColor=tc}}catch(e){}</script>
 <script>/* 아이폰 홈 화면 앱: 아이폰이 화면 높이를 시계 줄만큼 짧게 알려 주는 버그가 있어서, 화면 실제 높이로 채움 */
 if(navigator.standalone===true){var sh=document.createElement('style');sh.textContent='html,body{height:'+screen.height+'px!important}body{bottom:auto!important}';document.head.appendChild(sh)}</script>
+<script>try{if(localStorage.getItem('bbo.skin')!=='kakao')document.documentElement.classList.add('skin-retro')}catch(e){document.documentElement.classList.add('skin-retro')}</script>
+<link rel="stylesheet" href="skin.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192-v2.png">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
@@ -1536,6 +1538,11 @@ function applyTheme(){const t=themeNow();const root=document.documentElement;
  {const bg=t?.imgs?.chatBg?.url;const keep=c=>{try{c?localStorage.setItem('bbo.top',c):localStorage.removeItem('bbo.top')}catch{}if(c){mt.content=c;document.documentElement.style.backgroundColor=c}};
   if(mt&&bg&&!t?.vars?.headBg)topColor(dataMap?.[bg]||bg).then(c=>{if(c)keep(c)}).catch(()=>{});else if(mt)keep(mt.content!=='#bacee0'?mt.content:null)}
  render()}
+/* 앱 디자인(스킨) 바꾸기 */
+function skinMark(){const r=document.documentElement.classList.contains('skin-retro');document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('pri',(b.dataset.skin==='retro')===r))}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-skin]');if(!b)return;const r=b.dataset.skin==='retro';
+ document.documentElement.classList.toggle('skin-retro',r);try{localStorage.setItem('bbo.skin',r?'retro':'kakao')}catch{}skinMark()});
+new MutationObserver(()=>{if(document.querySelector('[data-skin]:not([data-sk])')){document.querySelectorAll('[data-skin]').forEach(b=>b.dataset.sk=1);skinMark()}}).observe(document.body,{childList:true,subtree:true});
 /* 맨 위 시계 줄 색: 정해 두면 그 색 띠를 칠하고, 안 정하면 테마(위 막대)가 그대로 비쳐 보임 */
 const sbGet=()=>{try{return localStorage.getItem('bbo.statusbar')||''}catch{return ''}};
 function sbApply(){let el=document.getElementById('sbStrip');if(!el){el=document.createElement('div');el.id='sbStrip';el.style.cssText='position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);z-index:2147483000;pointer-events:none';document.body.appendChild(el)}
@@ -1651,6 +1658,7 @@ function renderSettings(){
   <div class="row2"><button class="btn pri" id="bMemSave">기억 저장</button><button class="btn" id="bMemRun">지금 다시 정리</button></div>
   <details class="log"><summary>지난 기억 ${(mem.log||[]).length}개</summary>${[...(mem.log||[])].reverse().map(x=>`<div class="logi"><small>${esc((x.at||'').slice(0,16).replace('T',' '))}</small>${esc(x.summary)}</div>`).join('')}</details>
  </section>
+ <section class="sec"><h2>앱 디자인</h2><p class="help">채팅방은 테마 그대로 두고, 나머지 화면의 모양을 골라요.</p><div class="row2"><button class="btn" data-skin="retro">레트로 (그레이·화이트)</button><button class="btn" data-skin="kakao">카톡 기본</button></div></section>
  <section class="sec"><h2>테마</h2><p class="help">아이폰 카카오톡 테마 파일(.ktheme)을 넣으면 채팅방 색·말풍선·배경이 그대로 바뀌어요. 색은 아래에서 하나씩 고칠 수도 있어요.</p>
   <div class="row2"><button class="btn pri" id="bKt">테마 파일 넣기</button><button class="btn" id="bBgImg">배경 사진</button>${theme.active?'<button class="btn" id="bDef">기본 테마로</button>':''}</div>
   <input type="file" id="fKt" hidden><input type="file" id="fBg" accept="image/*" hidden>

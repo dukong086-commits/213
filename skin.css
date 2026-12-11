@@ -1,0 +1,123 @@
+/* ===== 레트로 스킨: 채팅방(#chat)은 카톡 테마 그대로, 나머지는 그레이·화이트·블랙 2000년대 창 느낌 =====
+   html.skin-retro 일 때만 켜져요. 설정 → 앱 디자인에서 끌 수 있어요. */
+html.skin-retro{
+ --r-bg:light-dark(#fff,#121212);--r-ink:light-dark(#111,#eee);--r-txt:light-dark(#333,#ccc);--r-sub:light-dark(#888,#888);--r-faint:light-dark(#aaa,#666);
+ --r-line:light-dark(#e2e2e2,#2e2e2e);--r-line2:light-dark(#d3d3d3,#3a3a3a);--r-g1:light-dark(#fdfdfd,#262626);--r-g2:light-dark(#efefef,#1b1b1b);
+ --r-pane:light-dark(#fafafa,#181818);--r-sel:light-dark(#ebebeb,#2a2a2a);
+ --r-font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+html.skin-retro :is(#letters,#today,#us,#settings,.tabs,.ov:not(#ovCap),.sheet,.full,#saveBar){
+ --bg:var(--r-bg);--ink:var(--r-ink);--sub:var(--r-sub);--line:var(--r-line);--card:var(--r-bg);
+ --accent:var(--r-ink);--accent-ink:var(--r-bg);--ai-bg:var(--r-pane);--ai-ink:var(--r-ink);--me-bg:var(--r-ink);--me-ink:var(--r-bg);--danger:light-dark(#b00,#f66)}
+html.skin-retro :is(#letters,#today,#us,#settings,.tabs,.ov:not(#ovCap),.sheet,.full,#saveBar,#gemOv,#pushOv),
+html.skin-retro :is(#letters,#today,#us,#settings,.tabs,.ov:not(#ovCap),.sheet,.full,#saveBar,#gemOv,#pushOv) *{font-family:var(--r-font)!important;letter-spacing:-.2px}
+html.skin-retro :is(#letters,#today,#us,#settings){background:var(--r-bg);color:var(--r-txt);font-size:13px}
+
+/* 창 제목 막대 */
+html.skin-retro :is(.ptitle,.tdh){display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;font-size:13px;font-weight:800;color:var(--r-ink);
+ background:linear-gradient(180deg,var(--r-g1),var(--r-g2));border-bottom:1px solid var(--r-line2);white-space:nowrap}
+html.skin-retro :is(.ptitle,.tdh)::before{content:"";flex:none;width:22px;height:14px;background:var(--r-sub);
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Cpath d='M1 12 L12 9 L22 1 L26 2 L20 9 L29 8 L31 10 L22 13 L16 19 L13 18 L15 13 L6 15 Z'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Cpath d='M1 12 L12 9 L22 1 L26 2 L20 9 L29 8 L31 10 L22 13 L16 19 L13 18 L15 13 L6 15 Z'/%3E%3C/svg%3E") center/contain no-repeat}
+html.skin-retro .ptitle::after{font-weight:400;color:var(--r-sub);font-size:12px}
+html.skin-retro #letters .ptitle::after{content:"//  letter box"}
+html.skin-retro #us .ptitle::after{content:"//  us"}
+html.skin-retro #settings .ptitle::after{content:"//  control panel"}
+html.skin-retro .tdh b{font-size:13px}
+html.skin-retro .tdh span{font-size:11px;font-weight:400;color:var(--r-sub)}
+html.skin-retro .tdh .ibtn{width:30px;height:24px;border-radius:2px}
+
+/* 아래 탭 = 메뉴 막대 */
+html.skin-retro .tabs{background:linear-gradient(180deg,var(--r-g1),var(--r-g2))!important;border-top:1px solid var(--r-ink);align-items:center}
+html.skin-retro .tab{position:relative;height:42px;font-size:0;color:var(--r-sub);gap:0}
+html.skin-retro .tab .ico{display:none}
+html.skin-retro .tab::after{font-size:12.5px;font-weight:800;letter-spacing:-.4px;padding-bottom:2px;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .25s}
+html.skin-retro .tab[data-v=chat]::after{content:"chat"}
+html.skin-retro .tab[data-v=letters]::after{content:"letter"}
+html.skin-retro .tab[data-v=today]::after{content:"today"}
+html.skin-retro .tab[data-v=us]::after{content:"us"}
+html.skin-retro .tab[data-v=settings]::after{content:"setting"}
+html.skin-retro .tab+.tab::before{content:"";position:absolute;left:0;top:50%;width:1px;height:12px;margin-top:-6px;background:var(--r-line2)}
+html.skin-retro .tab.on{color:var(--r-ink)}
+html.skin-retro .tab.on::after{background-size:100% 1px}
+
+/* 상자 */
+html.skin-retro :is(.sec,.ucard,.wcard,.lcard,.shopi){border:1px solid var(--r-line2);border-radius:3px;background:var(--r-bg);box-shadow:none}
+html.skin-retro .sec{margin:0 12px 10px;padding:12px}
+html.skin-retro #settings .sec:first-of-type{margin-top:12px}
+html.skin-retro .sec h2{margin:-12px -12px 10px;padding:6px 10px 5px;font-size:12px;font-weight:700;color:var(--r-ink);background:linear-gradient(180deg,var(--r-g1),var(--r-g2));border-bottom:1px solid var(--r-line);border-radius:3px 3px 0 0}
+html.skin-retro .sec .help,html.skin-retro .fld .d{font-size:11.5px;color:var(--r-sub);line-height:1.6}
+html.skin-retro .fld>span{font-size:12px;font-weight:700;color:var(--r-ink)}
+html.skin-retro .fld>span small{font-size:10.5px}
+html.skin-retro .ucard{padding:12px}
+html.skin-retro .uwrap,html.skin-retro .lwrap{padding:12px 12px 24px;gap:10px}
+html.skin-retro .lcard{padding:12px 14px}
+html.skin-retro .lcard b{font-size:13px;color:var(--r-ink)}
+html.skin-retro .lcard span{font-size:12px}
+html.skin-retro .empty{font-size:12px;color:var(--r-faint)}
+html.skin-retro .lbl{filter:none;color:var(--r-ink);font-size:11px;font-weight:700;letter-spacing:0;text-transform:lowercase;margin:16px 0 6px;display:flex;align-items:center;gap:5px}
+html.skin-retro .lbl::before{content:"";width:10px;height:11px;border:1px solid var(--r-faint);border-radius:1px;background:var(--r-g2)}
+html.skin-retro .wcard{border-width:1px;padding:12px;gap:12px;font-size:12.5px}
+
+/* 버튼·입력 */
+html.skin-retro :is(#letters,#today,#us,#settings,.ov:not(#ovCap),.sheet,.full,#saveBar) .btn{min-height:34px;padding:0 12px;border-radius:3px;border:1px solid var(--r-line2);
+ background:linear-gradient(180deg,var(--r-g1),var(--r-g2));color:var(--r-txt);font-size:12.5px;font-weight:700}
+html.skin-retro :is(#letters,#today,#us,#settings,.ov:not(#ovCap),.sheet,.full,#saveBar) .btn.pri{background:var(--r-ink);border-color:var(--r-ink);color:var(--r-bg)}
+html.skin-retro :is(#letters,#today,#us,#settings,.ov:not(#ovCap),.sheet,.full,#saveBar) .btn.warn{color:var(--danger)}
+html.skin-retro :is(#letters,#today,#us,#settings,.ov:not(#ovCap),.sheet,.full) .inp{min-height:36px;padding:7px 10px;border-radius:2px;border:1px solid var(--r-line2);background:var(--r-bg);font-size:16px}
+html.skin-retro :is(#letters,#today,#us,#settings,.ov:not(#ovCap),.sheet,.full) .inp:focus{border-color:var(--r-sub)}
+html.skin-retro .chip{border-radius:99px;border:1px solid var(--r-line2);background:var(--r-bg);min-height:28px;font-size:11.5px}
+html.skin-retro :is(.colors label,.titem){border-radius:2px;border:1px solid var(--r-line);background:var(--r-pane);font-size:12px}
+html.skin-retro .sw{font-size:12.5px}
+
+/* 오늘 */
+html.skin-retro .brief .bub{border-radius:3px;border:1px solid var(--r-line2);background:var(--r-pane);font-size:13px;padding:8px 12px}
+html.skin-retro .rank{background:var(--r-bg);color:var(--r-ink);border:1px solid var(--r-ink);width:56px;height:56px;font-size:20px}
+html.skin-retro .lucky{font-size:11.5px}
+html.skin-retro .todo{border-bottom:1px dotted var(--r-line2);padding:7px 2px}
+html.skin-retro .todo span{font-size:13px}
+html.skin-retro .todo button.ck{width:15px;height:15px;border-radius:2px;border:1px solid #777}
+html.skin-retro .todo.done button.ck{background:var(--r-bg);border-color:#777}
+html.skin-retro .todo.done button.ck::after{width:7px;height:4px;border-color:var(--r-ink);border-width:0 0 1.5px 1.5px}
+html.skin-retro .calh b{font-size:13px}
+html.skin-retro .calg .wd{font-size:10.5px;color:#555}
+html.skin-retro .calg .wd:first-child{color:var(--r-faint)}html.skin-retro .calg .wd:last-child{color:#555}
+html.skin-retro .cd{font-size:12px;border-radius:50%;min-height:30px}
+html.skin-retro .cd.sun{color:var(--r-faint)}html.skin-retro .cd.sat{color:var(--r-txt)}
+html.skin-retro .cd.today{background:var(--r-sel);font-weight:800}
+html.skin-retro .cd.sp1{background:var(--r-sel)}
+html.skin-retro .cd.bd{background:#b5b5b5;color:#111}
+html.skin-retro .cd.ms{box-shadow:inset 0 0 0 1px var(--r-ink)}
+html.skin-retro .cd.sel{background:var(--r-ink);color:var(--r-bg)!important}
+html.skin-retro .cd .dots i{background:var(--r-sub)}
+html.skin-retro .spl{background:var(--r-sel);border-radius:2px;font-size:11px}
+
+/* 우리 */
+html.skin-retro .dd{background:var(--r-bg)!important;background-image:none!important;color:var(--r-ink)}
+html.skin-retro .dd .hrt{color:var(--r-ink);filter:none;font-size:16px}
+html.skin-retro .dd .num{font-size:30px;letter-spacing:-1px}
+html.skin-retro .dd .chips span{border:1px solid var(--r-line2);background:var(--r-bg);color:var(--r-txt);font-size:11px;border-radius:99px}
+html.skin-retro .dd .chips span.bd{background:var(--r-ink);border-color:var(--r-ink);color:var(--r-bg)}
+html.skin-retro .lovec .lt b{font-size:13px}
+html.skin-retro :is(.lovec .hc,.shopi .pr,.hearts span){color:var(--r-ink)}
+html.skin-retro .pet .pn{font-size:14px}
+html.skin-retro .pet .pl{font-size:11.5px}
+html.skin-retro .shopi{padding:10px}
+html.skin-retro .shopi b{font-size:13px}
+html.skin-retro .shopi.own{outline:1px solid var(--r-ink)}
+
+/* 겹쳐 뜨는 창·시트·알림 */
+html.skin-retro .ov:not(#ovCap):not(.lb) .ovh{background:linear-gradient(180deg,var(--r-g1),var(--r-g2));border-bottom:1px solid var(--r-line2);padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:4px}
+html.skin-retro .ovh b{font-size:13px;font-weight:800;color:var(--r-ink)}
+html.skin-retro .sheet{border-radius:4px 4px 0 0;border-top:1px solid var(--r-ink);padding:10px 12px calc(12px + env(safe-area-inset-bottom));gap:5px}
+html.skin-retro .sheet p{font-size:13px}
+html.skin-retro .toast{border-radius:3px;background:rgba(17,17,17,.92);font-size:12.5px}
+html.skin-retro .res span{font-size:13px}
+html.skin-retro :is(#gemOv,#pushOv) .box{border-radius:4px!important;border:1px solid #111}
+html.skin-retro :is(#gemOv,#pushOv) button{border-radius:3px!important;border:1px solid #d3d3d3!important;background:linear-gradient(180deg,#fdfdfd,#efefef)!important;color:#333!important;font-size:13px}
+html.skin-retro :is(#gemOv,#pushOv) button.pri{background:#111!important;border-color:#111!important;color:#fff!important}
+html.skin-retro :is(#gemOv,#pushOv) :is(input,select,textarea){border-radius:2px!important}
+html.skin-retro #gemOv .msg{color:#111}
+html.skin-retro .cd{aspect-ratio:auto;width:32px;height:32px;min-height:0;margin:2px auto;gap:1px}
+html.skin-retro .calh .ibtn{width:30px;height:26px}
+html.skin-retro :is(#letters,#today,#us,#settings,.ov:not(#ovCap),.sheet) .av{border-radius:4px;background:light-dark(#cfcfcf,#3a3a3a);color:light-dark(#fff,#ddd)}
+html.skin-retro :is(#letters,#today,#us,#settings) .ibtn{border-radius:3px}
