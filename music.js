@@ -131,5 +131,23 @@ const st = document.createElement('style');
 st.textContent = '.mu-art.has-img{background:none!important;overflow:hidden}.mu-art img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}';
 document.head.appendChild(st);
 
-window.bboMusic = { lookup, itunesFind, cleanYT };
+/* 30초 미리듣기 찾기 (아이팟 플레이리스트용). 찾은 건 기억해 둬요 */
+const PKEY = 'bbo.prev1';
+let PREV = {}; try { PREV = JSON.parse(localStorage.getItem(PKEY) || '{}'); } catch (e) {}
+async function previewFind(artist, title) {
+  const k = (artist + '|' + title).toLowerCase();
+  if (PREV[k]) return PREV[k];
+  const term = [artist, title].filter(Boolean).join(' ').trim();
+  if (!term) return null;
+  const u = 'https://itunes.apple.com/search?entity=song&limit=1&country=kr&term=' + encodeURIComponent(term);
+  let j = null;
+  try { j = await getJSON(u); } catch (e) {}
+  if (!j) { try { j = await jsonp(u); } catch (e) {} }
+  const r = j && j.results && j.results[0];
+  if (!r || !r.previewUrl) return null;
+  const v = { preview: r.previewUrl, cover: big(r.artworkUrl100), title: r.trackName, artist: r.artistName };
+  PREV[k] = v; try { localStorage.setItem(PKEY, JSON.stringify(PREV)); } catch (e) {}
+  return v;
+}
+window.bboMusic = { lookup, itunesFind, cleanYT, previewFind };
 })();

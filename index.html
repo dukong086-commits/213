@@ -517,6 +517,7 @@ details.log summary{font-size:14px;font-weight:600;cursor:pointer;padding:6px 0}
 <script src="today.js"></script>
 <script src="music.js"></script>
 <script src="skin.js"></script>
+<script src="ipod.js"></script>
 <script>
 {
 'use strict';
@@ -909,8 +910,16 @@ async function makeMemory(letter){
 function renderLetters(){
  const today=letterDay();const b=$('#bLetter');b.hidden=!!letters[today]&&!lettering;b.disabled=lettering;b.textContent=lettering?'편지 쓰는 중… (1~2분)':'오늘 편지 받기';
  const ks=Object.keys(letters).sort().reverse();
+ if(document.documentElement.classList.contains('skin-retro')){$('#lList').innerHTML=xpLetters(ks);return}
  $('#lList').innerHTML=ks.length?ks.map(k=>`<button class="lcard" data-l="${esc(k)}"><b>${k.includes('~sp')?'💌 특별 편지 · ':''}${dateLabel(k)}</b><span>${esc(clip(letters[k].body,120))}</span></button>`).join('<div style="height:10px"></div>'):'<p class="empty">아직 받은 편지가 없어요.<br>하루를 마무리할 때 받아 보세요.</p>';
 }
+/* 레트로 스킨: 편지함을 윈도우 탐색기처럼 */
+function xpLetters(ks){const sh=d=>{const m=/(\d{4})-(\d{2})-(\d{2})/.exec(d);return m?`${m[1]}. ${+m[2]}. ${+m[3]}.`:d};
+ const rows=ks.map(k=>{const sp=k.includes('~sp');const n=(sp?'특별 편지 ':'')+dateLabel(k.replace(/~.*/,''));const L=letters[k];
+  return `<button class="xpRow" data-l="${esc(k)}"><span class="xpNm"><i class="${sp?'sp':''}"></i><span>${esc(n)}.txt</span></span><span>${esc(sh(k))}</span><span class="xpTy">${sp?'특별 편지':'텍스트 문서'}</span><span class="xpSz">${Math.max(1,Math.round((L?.body||'').length/1024*3))}KB</span></button>`}).join('');
+ return `<div class="xpWin"><div class="xpTb"><span class="xpBk">◀ 뒤로</span><span class="xpAd"><i></i><span>C:\\bbo\\letters</span></span></div>
+ <div class="xpHd"><span>이름</span><span>받은 날짜</span><span class="xpTy">종류</span><span class="xpSz">크기</span></div><div class="xpLs">${rows||'<p class="xpEm">이 폴더는 비어 있습니다.</p>'}</div>
+ <div class="xpSt">개체 ${ks.length}개</div></div>`}
 $('#lList').onclick=e=>{const c=e.target.closest('[data-l]');if(c)openLetter(c.dataset.l)};
 $('#bLetter').onclick=()=>writeLetter(letterDay(),false);
 async function writeLetter(day,force,special){
@@ -931,7 +940,7 @@ async function writeLetter(day,force,special){
  finally{lettering=false;renderLetters();if(openL===day)drawLetter()}
 }
 let openL='',replying=false;
-function openLetter(day){openL=day;$('#lvTitle').textContent=dateLabel(day);drawLetter();$('#ovLetter').classList.add('on')}
+function openLetter(day){openL=day;$('#lvTitle').textContent=document.documentElement.classList.contains('skin-retro')?(day.includes('~sp')?'특별 편지 ':'')+dateLabel(day.replace(/~.*/,''))+'.txt - 메모장':dateLabel(day);drawLetter();$('#ovLetter').classList.add('on')}
 function drawLetter(){const L=letters[openL];const B=$('#lvBody');if(!L){B.innerHTML='<p class="empty">편지가 없어요.</p>';return}
  const reps=L.replies||[];const aiN=reps.filter(r=>r.from==='ai').length;const max=+C('max_letter_replies');
  B.innerHTML=`<article class="paper"><span class="dt">${dateLabel(openL)} · ${esc(aiName())}</span>${esc(lettering&&openL===letterDay()?'다시 쓰는 중…':L.body)}</article>
@@ -1362,12 +1371,22 @@ function qCard(day,full){const q=cqs[day];if(!q)return '';const me=q.me,ai=q.ai,
  <div class="ans${ai&&!me?' lock':''}"><div class="who">${av}${esc(usAiName())}</div>${ai?`<p>${esc(ai.text)}</p>${!me?'<div class="lockt">내가 답하면 볼 수 있어요</div>':''}`:`<div class="lockt">${busy?'답 쓰는 중…':me?'아직 답하지 않았어요':'내가 답하면 '+esc(usAiName())+'도 답해요'}</div>`}</div>
  ${me&&ai?`<div class="cmts">${(q.comments||[]).map(c=>`<div class="cmt"><b>${esc(c.from==='ai'?aiName():meName())}</b>${esc(c.text)}</div>`).join('')}${busy==='c'?'<div class="cmt">…</div>':''}</div>
  <div class="qin"><textarea class="inp" rows="1" data-qc placeholder="댓글 달기"></textarea><button class="btn" data-qcs>등록</button></div>`:''}</div>`}
+/* 아이팟 플레이리스트: 주고받은 노래 전부 (최신 먼저, 같은 곡은 한 번) */
+window.__bboSongs=async()=>{const days={};try{const sn=await refs.days.get();sn.docs.forEach(d=>{days[d.id]=d.data().msgs||[]})}catch{}
+ Object.assign(days,oldDays,liveDays);const out=[],seen=new Set();
+ for(const k of Object.keys(days).sort().reverse())for(const m of [...(days[k]||[])].reverse()){const mu=m&&m.music;if(!mu||!mu.title)continue;
+  const key=((mu.artist||'')+'|'+mu.title).toLowerCase();if(seen.has(key))continue;seen.add(key);
+  out.push({title:mu.title,artist:mu.artist||'',cover:/^https:/.test(mu.cover||'')?mu.cover:'',url:mu.url||'',from:m.from,date:k})}
+ return out};
+window.__bboNames=()=>({ai:aiName(),me:meName()});
+function podCard(){return `<button class="ucard podc" id="podOpen"><span class="podi"><i></i></span><span class="podt"><b>playlist</b><small>주고받은 노래 모아 듣기</small></span><span class="poda">›</span></button>`}
 function renderUs(){const B=$('#usBody');if(!cfg){B.innerHTML='<p class="empty">처음 설정을 먼저 마쳐 주세요</p>';return}
  ensureToday();const t=letterDay();let h=ddayCard()+loveCard();
  if(petLoaded&&!pet){h+=`<div class="ucard"><b>같이 키울 아이를 골라 주세요</b><div class="sp">${Object.entries(PETS).map(([k,v],i)=>`<button data-sp="${k}"${i===0?' class="on"':''}>${petSVG(k,1)}${v.n}</button>`).join('')}</div><input class="inp" id="petName" placeholder="이름 짓기"><div class="row2"><button class="btn pri" id="petGo" style="flex:1">데려오기</button></div></div>`}
  else if(pet){const lv=petLv(),xp=(pet.exp||0)%30;
   h+=`<div class="ucard pet">${petSVG(pet.species,lv,'pv',love.acc)}<div class="hearts"></div><div class="pn">${esc(pet.name)}</div><div class="pl">${esc(PETS[pet.species]?.n||'')} · ${lv}레벨 · 같이 지낸 지 ${Math.max(1,Math.round((Date.now()-Date.parse(pet.born||stamp()))/864e5)+1)}일</div><div class="xp"><i style="width:${Math.round(xp/30*100)}%"></i></div>
   <div class="row2"><button class="btn" id="petFeed">밥 주기 ${petCount('fed')}/2</button><button class="btn" id="petPat">쓰다듬기 ${petCount('pat')}/5</button><button class="btn" id="petRen">이름</button></div></div>`}
+ h+=podCard();
  h+=moodCard(t);
  h+=balCard(t);
  h+=cqs[t]?qCard(t):'<div class="ucard"><p class="empty" style="padding:10px">오늘의 질문을 불러오는 중…</p></div>';
@@ -1542,7 +1561,7 @@ function applyTheme(){const t=themeNow();const root=document.documentElement;
 /* 앱 디자인(스킨) 바꾸기 */
 function skinMark(){const r=document.documentElement.classList.contains('skin-retro');document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('pri',(b.dataset.skin==='retro')===r))}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-skin]');if(!b)return;const r=b.dataset.skin==='retro';
- document.documentElement.classList.toggle('skin-retro',r);try{localStorage.setItem('bbo.skin',r?'retro':'kakao')}catch{}skinMark()});
+ document.documentElement.classList.toggle('skin-retro',r);try{localStorage.setItem('bbo.skin',r?'retro':'kakao')}catch{}skinMark();try{renderLetters()}catch{}});
 new MutationObserver(()=>{if(document.querySelector('[data-skin]:not([data-sk])')){document.querySelectorAll('[data-skin]').forEach(b=>b.dataset.sk=1);skinMark()}}).observe(document.body,{childList:true,subtree:true});
 /* 맨 위 시계 줄 색: 정해 두면 그 색 띠를 칠하고, 안 정하면 테마(위 막대)가 그대로 비쳐 보임 */
 const sbGet=()=>{try{return localStorage.getItem('bbo.statusbar')||''}catch{return ''}};

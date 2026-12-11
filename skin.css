@@ -187,5 +187,42 @@ html.skin-retro :is(#gemOv,#pushOv) h2{font-size:13px!important}
 @media (prefers-color-scheme:dark){#tapFx .tapR{border-color:#eee;box-shadow:0 0 0 1px rgba(0,0,0,.5)}}
 html.skin-retro .wcard :is(div,span,p,b,small,button):not(.rank):not(.rank *){font-size:11px}
 html.skin-retro .sp :is(button,span,small,div){font-size:10.5px}
-html.skin-retro .rank{display:flex;align-items:center;justify-content:center;gap:0;letter-spacing:-1px}
-html.skin-retro .rank small{font-size:9px;font-weight:600;margin:6px 0 0 1px;letter-spacing:0}
+html.skin-retro .rank{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1;letter-spacing:-1px}
+html.skin-retro .rank small{font-size:9px;font-weight:600;line-height:1;margin-top:2px;letter-spacing:0}
+
+/* ---- 편지함 = 탐색기 ---- */
+.xpWin{border:1px solid #b9b9b9;border-radius:3px;overflow:hidden;background:var(--r-bg)}
+.xpTb{display:flex;align-items:center;gap:8px;padding:4px 6px;background:linear-gradient(180deg,var(--r-g1),var(--r-g2));border-bottom:1px solid var(--r-line2)}
+.xpBk{flex:none;padding:2px 6px;font-size:10.5px;color:var(--r-faint)}
+.xpAd{flex:1;min-width:0;display:flex;align-items:center;gap:5px;height:20px;padding:0 6px;border:1px solid #b5b5b5;background:var(--r-bg);font-size:10.5px;color:var(--r-sub);white-space:nowrap;overflow:hidden}
+.xpAd i{flex:none;width:13px;height:10px;border:1px solid #777;border-top-width:3px;border-radius:1px;background:var(--r-g2)}
+.xpHd,.xpRow{display:grid;grid-template-columns:minmax(0,1fr) 74px 38px;align-items:center}
+.xpHd .xpTy,.xpRow .xpTy{display:none}
+.xpHd span{padding:3px 8px;font-size:10.5px;color:var(--r-txt);background:linear-gradient(180deg,var(--r-g1),var(--r-g2));border-right:1px solid var(--r-line2);border-bottom:1px solid var(--r-line2);text-align:left}
+.xpRow{width:100%;text-align:left;color:var(--r-txt);cursor:pointer}
+.xpRow>span{padding:6px 8px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xpRow>span+span{color:var(--r-sub);font-size:10.5px}
+.xpSz{text-align:right}
+.xpNm{display:flex;align-items:center;gap:6px}
+.xpNm span{overflow:hidden;text-overflow:ellipsis}
+.xpNm i{position:relative;flex:none;width:11px;height:13px;border:1px solid #777;background:linear-gradient(135deg,#fff 68%,#bbb 68%)}
+.xpNm i::after{content:"";position:absolute;left:2px;right:3px;top:4px;height:4px;border-top:1px solid #aaa;border-bottom:1px solid #aaa}
+.xpNm i.sp{background:linear-gradient(135deg,#fff 68%,#999 68%)}
+.xpNm i.sp::before{content:"♥";position:absolute;right:-5px;bottom:-5px;font-size:8px;line-height:1;color:#111}
+.xpRow:active>span,.xpRow:hover>span{background:#4a4a4a;color:#fff}
+.xpRow:active .xpNm i,.xpRow:hover .xpNm i{border-color:#fff}
+.xpEm{padding:26px 10px;text-align:center;font-size:10.5px;color:var(--r-faint)}
+.xpSt{padding:3px 8px;font-size:10px;color:var(--r-sub);background:var(--r-g2);border-top:1px solid var(--r-line2)}
+@media(min-width:400px){.xpHd,.xpRow{grid-template-columns:minmax(0,1fr) 74px 62px 38px}.xpHd .xpTy,.xpRow .xpTy{display:block}}
+html.skin-retro #lList{margin-top:2px}
+
+/* ---- 편지 열기 = 메모장 ---- */
+html.skin-retro #ovLetter .ovh::after{content:"파일(F)   편집(E)   서식(O)   보기(V)   도움말(H)";position:absolute;left:0;right:0;top:100%;padding:3px 10px;font-size:10.5px;color:var(--r-txt);background:var(--r-bg);border-bottom:1px solid var(--r-line2);white-space:nowrap;overflow:hidden}
+html.skin-retro #ovLetter .ovh{position:relative;z-index:1}
+html.skin-retro #ovLetter .ovb{padding-top:30px}
+html.skin-retro #ovLetter .paper{max-width:none;margin:0 0 14px;padding:12px 4px;border-radius:0;background:var(--r-bg);color:var(--r-ink);box-shadow:none;background-image:none;font-size:12.5px;line-height:1.8}
+html.skin-retro #ovLetter .paper .dt{font-size:10.5px;color:var(--r-faint);border-bottom:1px dotted var(--r-line2);padding-bottom:8px}
+html.skin-retro #ovLetter .rp{border-radius:3px;font-size:11.5px;padding:7px 10px}
+html.skin-retro #ovLetter .rp.me{background:var(--r-ink);color:var(--r-bg)}
+html.skin-retro #ovLetter .rp.ai{background:var(--r-pane);border:1px solid var(--r-line2)}
+html.skin-retro :is(#letters,#today,#us,#settings,.ov:not(#ovCap),.sheet,.full,#saveBar) .btn{white-space:nowrap;flex-shrink:0}
