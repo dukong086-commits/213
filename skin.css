@@ -226,3 +226,29 @@ html.skin-retro #ovLetter .rp{border-radius:3px;font-size:11.5px;padding:7px 10p
 html.skin-retro #ovLetter .rp.me{background:var(--r-ink);color:var(--r-bg)}
 html.skin-retro #ovLetter .rp.ai{background:var(--r-pane);border:1px solid var(--r-line2)}
 html.skin-retro :is(#letters,#today,#us,#settings,.ov:not(#ovCap),.sheet,.full,#saveBar) .btn{white-space:nowrap;flex-shrink:0}
+
+/* 질문·답변·기분·지난 기록 등 남아 있던 큰 글씨 */
+html.skin-retro .qno{font-size:10.5px;color:var(--r-faint)}
+html.skin-retro .qtext{font-size:13.5px;line-height:1.45;margin:3px 0 8px}
+html.skin-retro .ans{border-radius:3px;padding:8px 10px;margin-top:6px}
+html.skin-retro .ans .who{font-size:11px;margin-bottom:3px;gap:5px}
+html.skin-retro .ans .who .av{width:18px;height:18px;font-size:9px}
+html.skin-retro .ans p,html.skin-retro .ans p[style]{font-size:12px!important;line-height:1.6}
+html.skin-retro .ans .lockt{font-size:11px}
+html.skin-retro .cmt{font-size:12px;line-height:1.6;padding:6px 10px;border-radius:3px}
+html.skin-retro .cmt b{font-size:10.5px}
+html.skin-retro .qlist button{padding:8px 2px;gap:8px;border-bottom:1px dotted var(--r-line2)}
+html.skin-retro .qlist small{font-size:10.5px}
+html.skin-retro .qlist span{font-size:12px}
+html.skin-retro .qlist em{font-size:10.5px}
+html.skin-retro .ucard>b{font-size:12px}
+html.skin-retro .wt b{font-size:13.5px}
+html.skin-retro .wt span{font-size:11px}
+html.skin-retro .wt p{font-size:12px}
+html.skin-retro :is(.evl,.ev .et2){font-size:12px}
+html.skin-retro .lovec .lt b{font-size:13px}
+html.skin-retro .mu-t b{font-size:12px}
+html.skin-retro .rp{font-size:12px}
+html.skin-retro .res span{font-size:12px}
+html.skin-retro details.log summary{font-size:12px}
+html.skin-retro :is(#today,#us,.ov:not(#ovCap)) .brief .bub{font-size:12px;padding:7px 11px}
