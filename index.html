@@ -93,8 +93,11 @@ button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulati
 .card{display:grid;place-items:center;align-content:center;gap:8px;aspect-ratio:3/4;padding:16px;text-align:center;font-size:13px;color:#4a5563;background:linear-gradient(160deg,#f3f0ff,#e6f4ff 55%,#fff4ea)}
 .card svg{width:26px;height:26px;stroke:#7d8796;fill:none;stroke-width:1.6}
 .ooc{font-size:11px;font-weight:600;letter-spacing:.02em;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.16);color:#fff}
-.bub.fav::after{content:"";position:absolute;width:15px;height:15px;bottom:-5px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ff4d6d' stroke='white' stroke-width='2' d='M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.3 5 6.6 5c2 0 3.5 1.1 4.4 2.6C11.9 6.1 13.4 5 15.4 5 18.7 5 21 8.3 20.9 11.8 19.5 16.4 12 21 12 21z'/%3E%3C/svg%3E")}
-.me .bub.fav::after{left:-6px}.ai .bub.fav::after{right:-6px}
+/* 하트: 말풍선 아래에 붙는 작은 픽셀 하트 배지 */
+.line:has(.bub.fav:not(.ph)){padding-bottom:10px}
+.bub.fav::after{content:"";position:absolute;bottom:-11px;width:22px;height:13px;border:1px solid #d3d3d3;border-radius:2px;background:#fff no-repeat center/9px auto url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff5c84' d='M1 0h1v1h-1zM2 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM3 5h1v1h-1z'/%3E%3C/svg%3E");box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.me .bub.fav::after{right:8px}.ai .bub.fav::after{left:8px}
+.bub.ph.fav::after{bottom:6px}.me .bub.ph.fav::after{right:6px}.ai .bub.ph.fav::after{left:6px}
 .bub.emo{background:none!important;padding:0!important;border:0;width:min(120px,34vw)}
 .bub.emo img{display:block;width:100%;height:auto;aspect-ratio:1;pointer-events:none}
 .bub{touch-action:manipulation}
