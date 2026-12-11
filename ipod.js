@@ -103,11 +103,12 @@
   var filling = {};
   function fillCover(i) {
     [i, i + 1, i - 1, i + 2].forEach(function (k) {
-      var s = songs[k]; if (!s || s.cover || filling[k] || !window.bboMusic || !bboMusic.previewFind) return;
+      var s = songs[k]; if (!s || s.pv !== undefined || filling[k] || !window.bboMusic || !bboMusic.previewFind) return;
       filling[k] = 1;
       bboMusic.previewFind(s.artist, s.title).then(function (v) {
-        if (!v || !v.cover) return; s.cover = v.cover; setImg(cvs[k], v.cover); setImg(rows[k].querySelector('.ipTh'), v.cover);
-      }).catch(function () {});
+        s.pv = (v && v.preview) || '';
+        if (!v || !v.cover || s.cover) return; s.cover = v.cover; setImg(cvs[k], v.cover); setImg(rows[k].querySelector('.ipTh'), v.cover);
+      }).catch(function () {}).then(function () { filling[k] = 0; });
     });
   }
 
@@ -117,22 +118,39 @@
     q('.ipPl').textContent = on ? '▶' : '■';
     q('.ipB.pl').textContent = on ? '❚❚' : '▶';
   }
-  async function play(i) {
+  /* 아이폰은 '누른 그 순간'에 play()를 불러야 소리를 허락해요.
+     그래서 누르자마자 무음을 한 번 틀어 두고, 주소를 찾은 뒤 같은 플레이어로 바꿔 틀어요 */
+  var SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+  function start(src, i) {
+    audio.src = src; playingI = i;
+    var p = audio.play();
+    if (p && p.catch) p.catch(function (e) {
+      q('.ipTm').textContent = '0:30';
+      if (e && e.name === 'NotAllowedError') toast('▶를 한 번 더 눌러 주세요');
+      else toast('재생이 안 됐어요. ↗를 눌러 들어 보세요');
+      paint();
+    });
+  }
+  function play(i) {
     if (busy) return; var s = songs[i]; if (!s) return;
-    busy = true; setI(i); q('.ipTm').textContent = '…';
-    try {
-      var v = window.bboMusic && bboMusic.previewFind ? await bboMusic.previewFind(s.artist, s.title) : null;
-      if (!v || !v.preview) { q('.ipTm').textContent = '없음'; toast('이 곡은 미리듣기가 없어요. ↗를 눌러 들어 보세요'); return; }
+    setI(i);
+    if (s.pv) { start(s.pv, i); paint(); return; }
+    if (s.pv === '') { q('.ipTm').textContent = '없음'; toast('이 곡은 미리듣기가 없어요. ↗를 눌러 들어 보세요'); return; }
+    busy = true; q('.ipTm').textContent = '…';
+    playingI = -1; try { audio.src = SILENT; var u = audio.play(); if (u && u.catch) u.catch(function () {}); } catch (e) {}
+    var find = window.bboMusic && bboMusic.previewFind ? bboMusic.previewFind(s.artist, s.title) : Promise.resolve(null);
+    find.then(function (v) {
+      s.pv = (v && v.preview) || '';
+      if (!s.pv) { audio.pause(); q('.ipTm').textContent = '없음'; toast('이 곡은 미리듣기가 없어요. ↗를 눌러 들어 보세요'); return; }
       if (!s.cover && v.cover) { s.cover = v.cover; setImg(cvs[i], v.cover); setImg(rows[i].querySelector('.ipTh'), v.cover); }
-      audio.src = v.preview; playingI = i;
-      await audio.play();
-    } catch (e) { q('.ipTm').textContent = '0:30'; }
-    finally { busy = false; paint(); }
+      if (cur === i) start(s.pv, i);
+    }, function () { q('.ipTm').textContent = '0:30'; toast('미리듣기를 못 찾았어요. 잠깐 뒤에 다시 눌러 봐요'); })
+      .then(function () { busy = false; paint(); });
   }
   function toast(t) { var el = document.getElementById('toast'); if (el && el.classList) { el.textContent = t; el.classList.add('on'); setTimeout(function () { el.classList.remove('on'); }, 2500); } }
-  function toggle() { if (playingI === cur && !audio.paused) { audio.pause(); paint(); } else if (playingI === cur && audio.src && audio.paused) { audio.play().then(paint, paint); } else play(cur); }
-  audio.addEventListener('timeupdate', function () { var d = audio.duration || 30; q('.ipBar i').style.width = (audio.currentTime / d * 100) + '%'; q('.ipTm').textContent = '-' + fmt(d - audio.currentTime); });
-  audio.addEventListener('ended', function () { q('.ipBar i').style.width = '0'; if (playingI + 1 < songs.length) play(playingI + 1); else { playingI = -1; paint(); } });
+  function toggle() { if (playingI === cur && !audio.paused) { audio.pause(); paint(); } else if (playingI === cur && audio.src && audio.src.indexOf('data:') !== 0 && audio.paused) { audio.play().then(paint, paint); } else play(cur); }
+  audio.addEventListener('timeupdate', function () { if (audio.src.indexOf('data:') === 0) return; var d = audio.duration || 30; q('.ipBar i').style.width = (audio.currentTime / d * 100) + '%'; q('.ipTm').textContent = '-' + fmt(d - audio.currentTime); });
+  audio.addEventListener('ended', function () { if (playingI < 0 || audio.src.indexOf('data:') === 0) return; q('.ipBar i').style.width = '0'; if (playingI + 1 < songs.length) play(playingI + 1); else { playingI = -1; paint(); } });
   audio.addEventListener('pause', paint); audio.addEventListener('play', paint);
 
   q('.ipB.pl').onclick = toggle;
