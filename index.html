@@ -71,7 +71,7 @@ button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulati
 .row.ai:not(.first){padding-left:48px}
 .col{display:flex;flex-direction:column;align-items:flex-start;max-width:78%}
 .me .col{align-items:flex-end}
-.nm{font-size:13px;color:var(--meta);margin:0 0 4px 2px}
+.nm{font-size:13px;color:var(--meta);margin:0 0 4px 0}
 .line{display:flex;align-items:flex-end;gap:5px}
 .me .line{flex-direction:row-reverse}
 .meta{font-size:11px;color:var(--meta);white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
@@ -1557,8 +1557,10 @@ async function measureBody(im){const key=im.url;if(bodyCache[key]!==undefined)re
 function bubbleCSS(sel,im){if(!im)return '';const[t,r,b,l]=im.caps;const s=im.scale||1;const k=bk(),q=bpk();const w=x=>Math.round(Math.max(x,0)*k*10)/10;
  const bd=bodyCache[im.url];if(bd===undefined)measureBody(im);
  const inner=[6,9,6,9].map(x=>x*q);const caps=[t,r,b,l];
+ /* 말풍선 그림의 투명한 가장자리만큼 바깥으로 당겨서, 보이는 테두리가 이름·사진 끝선과 맞게 */
+ const edge=Array.isArray(bd)?(sel.includes('.ai')?`;margin-left:-${Math.round(bd[3]*k*10)/10}px`:`;margin-right:-${Math.round(bd[1]*k*10)/10}px`):'';
  const pad=Array.isArray(bd)?caps.map((c,i)=>Math.round((Math.min(bd[i],c)*k+inner[i])*10)/10):caps.map((c,i)=>Math.round((Math.max(c,0)*k+inner[i]*.3)*10)/10);
- return `${sel}{min-width:${Math.ceil(w(l)+w(r)+2)}px;min-height:${Math.ceil(w(t)+w(b)+2)}px;padding:${pad.join('px ')}px}${sel}::before{border-width:${w(t)}px ${w(r)}px ${w(b)}px ${w(l)}px;border-image:url("${im.url}") ${Math.round(t*s)} ${Math.round(r*s)} ${Math.round(b*s)} ${Math.round(l*s)} fill / ${w(t)}px ${w(r)}px ${w(b)}px ${w(l)}px stretch}`}
+ return `${sel}{min-width:${Math.ceil(w(l)+w(r)+2)}px;min-height:${Math.ceil(w(t)+w(b)+2)}px;padding:${pad.join('px ')}px${edge}}${sel}::before{border-width:${w(t)}px ${w(r)}px ${w(b)}px ${w(l)}px;border-image:url("${im.url}") ${Math.round(t*s)} ${Math.round(r*s)} ${Math.round(b*s)} ${Math.round(l*s)} fill / ${w(t)}px ${w(r)}px ${w(b)}px ${w(l)}px stretch}`}
 function applyTheme(){const t=themeNow();const root=document.documentElement;
  for(const[,v]of VARS)root.style.removeProperty(v);root.style.removeProperty('--chat-img');root.style.removeProperty('--tab-img');
  let css='';
