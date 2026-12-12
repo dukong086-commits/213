@@ -256,7 +256,7 @@ function showPushConfig(conf) {
 <p style="color:#c33">이 글은 비밀번호처럼 다뤄 주세요. 다른 사람에게 보여 주지 마세요.</p>
 <textarea readonly rows="5"></textarea>
 <div class="row"><button data-a="test">이 기기에서 시험 알림</button><button class="pri" data-a="copy">복사</button></div>
-<div class="row"><button data-a="close">닫기</button></div><div class="msg"></div></div>`;
+<div class="row"><button data-a="close">닫기</button></div><div class="msg"></div><p class="plog" style="margin-top:10px;font-size:12px;opacity:.7"></p></div>`;
     const st = document.createElement('style');
     st.textContent = `#pushOv{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.5 Pretendard,-apple-system,sans-serif}
 #pushOv .box{background:light-dark(#fff,#24262a);color:light-dark(#191919,#ececec);border-radius:16px;max-width:440px;width:100%;max-height:90vh;overflow:auto;padding:20px}
@@ -273,6 +273,14 @@ function showPushConfig(conf) {
     });
   }
   o.querySelector('textarea').value = conf;
+  // 마지막으로 폰에 알림이 도착한 기록
+  (async () => {
+    const L = await window.__bbo.kvGet('pushLog').catch(() => null);
+    const el = o.querySelector('.plog'); if (!el) return;
+    if (!L) { el.textContent = '마지막 알림 기록: 아직 정해진 시간 알림이 이 폰에 도착한 적이 없어요.'; return; }
+    const d = new Date(L.at);
+    el.textContent = `마지막 알림 기록: ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} 도착 · ${L.st}${L.ms ? ` (${(L.ms / 1000).toFixed(1)}초)` : ''}`;
+  })();
   o.querySelector('.msg').textContent = '';
   o.style.display = 'flex';
 }

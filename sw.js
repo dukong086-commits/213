@@ -2,7 +2,7 @@
    - _blob/<id> 주소로 요청한 사진·글꼴을 IndexedDB에서 꺼내 보여 줌
    - 앱 파일을 저장해 두어 인터넷이 약해도 열리게 함
    - 폰 알림(Web Push)이 오면 캐릭터 메시지를 만들어 대화에 넣고 알림으로 보여 줌 */
-importScripts('today.js?v=10');  // 고치면 숫자를 올려서 새 파일을 받게 함
+importScripts('today.js?v=11');  // 고치면 숫자를 올려서 새 파일을 받게 함
 const SHELL = 'bbo-shell-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -82,8 +82,11 @@ self.addEventListener('push', e => {
   try { data = e.data ? e.data.json() : {}; } catch { data = { body: e.data && e.data.text() }; }
   e.waitUntil((async () => {
     const T = self.bboToday;
-    const cfg = (await store.get('data/users/local/config').catch(() => null)) || {};
     const t0 = Date.now();
+    // 알림이 실제로 왔는지, 어디까지 됐는지 기록 (설정 > 폰 알림에서 보여 줘요)
+    const log = st => kv.set('pushLog', { at: new Date(t0).toISOString(), kind: data.kind || '', st, ms: Date.now() - t0 }).catch(() => {});
+    log('받음');
+    const cfg = (await store.get('data/users/local/config').catch(() => null)) || {};
     const show = (title, lines) => Promise.all(lines.map((ln, i) => self.registration.showNotification(title, {
       body: ln, icon: 'icon-192-v2.png', badge: 'icon-192-v2.png', tag: 'bbo-' + t0 + '-' + i,
       timestamp: Date.now() + i, data: { url: './?from=push' },
@@ -97,13 +100,14 @@ self.addEventListener('push', e => {
     const msg = await Promise.race([job, new Promise(r => setTimeout(() => r('late'), 7000))]);
     const name = cfg.ai_name || 'bbo';
     const linesOf = m => String((m && m.body) || '').split('\n').map(x => x.trim()).filter(Boolean);
-    if (msg && msg !== 'late') { await show(msg.title || name, linesOf(msg)); return; }
-    if (msg === null) { await show(name, [data.body || '메시지가 왔어요 ♡']); return; }
+    if (msg && msg !== 'late') { await show(msg.title || name, linesOf(msg)); await log('답장 알림 띄움'); return; }
+    if (msg === null) { await show(name, [data.body || '메시지가 왔어요 ♡']); await log('답장 실패 → 기본 알림 띄움'); return; }
     // 늦는 중: 먼저 하나 띄워 두고, 다 써지면 바꿔치기
     await show(name, [data.body || '메시지가 왔어요 ♡']);
+    await log('늦어서 기본 알림 먼저 띄움');
     const m2 = await job;
     const L = linesOf(m2);
-    if (L.length) await show(m2.title || name, L);
+    if (L.length) { await show(m2.title || name, L); await log('기본 알림 → 답장으로 바꿈'); }
   })());
 });
 self.addEventListener('notificationclick', e => {
