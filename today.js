@@ -18,7 +18,7 @@ function stamp(d = new Date()) {
 const today = () => stamp().slice(0, 10);
 
 /* ---------- Gemini (서비스 워커에서도 쓰는 작은 버전) ---------- */
-async function gem(cfg, prompt, { json = false, tier = 'default' } = {}) {
+async function gem(cfg, prompt, { json = false, tier = 'default', ms = 45000 } = {}) {
   const keys = [cfg && cfg.freeKey, cfg && cfg.paidKey].filter(Boolean);
   if (!keys.length) throw new Error('no_key');
   const m = (cfg.models || {});
@@ -26,9 +26,13 @@ async function gem(cfg, prompt, { json = false, tier = 'default' } = {}) {
   const body = { contents: [{ role: 'user', parts: [{ text: String(prompt) }] }], generationConfig: json ? { responseMimeType: 'application/json' } : {} };
   let last;
   for (const key of keys) {
-    const r = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body),
-    });
+    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), ms);
+    let r;
+    try {
+      r = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: ac.signal,
+      });
+    } finally { clearTimeout(tm); }
     if (r.ok) {
       const j = await r.json();
       const text = (j?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought && p.text).map(p => p.text).join('');
@@ -111,7 +115,7 @@ async function refreshDaily(store, kv, { force = false } = {}) {
 
 /* ---------- 알림 메시지 (서비스 워커에서 씀) ---------- */
 const wLine = w => `${w.desc || ''} ${w.temp ?? ''}° (최저 ${w.lo ?? '?'}° / 최고 ${w.hi ?? '?'}°${w.pop != null ? ', 비 올 확률 ' + w.pop + '%' : ''})`;
-async function sunMessage(store, kv, { morning = false, night = false } = {}) {
+async function sunMessage(store, kv, { morning = false, night = false, quick = false } = {}) {
   const gcfg = await kv.get('gemini');
   const c = (await store.get(BASE + '/config')) || {};
   if (!gcfg || !(gcfg.freeKey || gcfg.paidKey) || !c.ai_name) return null;
@@ -142,7 +146,8 @@ async function sunMessage(store, kv, { morning = false, night = false } = {}) {
     nm(morning ? '아침이야. {ai}이(가) 먼저 {user}에게 아침 인사를 보내. 오늘 날씨나 운세를 자연스럽게 챙겨 줘도 좋아.\n\n' : night ? '새벽이야. {ai}이(가) {user}에게 잘 자라는 다정한 메시지를 보내. 아직 안 자고 있으면 얼른 자라고 챙겨 주고, 오늘 하루 있었던 일에 자연스럽게 이어지게.\n\n' : '{ai}이(가) 먼저 {user}에게 메신저를 보내. 지금 시간대와 마지막 대화 흐름에 자연스럽게 이어지게.\n\n') +
     ctx + `# 기억\n${mem.summary || '(아직 없음)'}\n\n# 최근 대화\n${hist || '(없음)'}\n\n` +
     `# 쓰는 법\n${nm(pr.chat || '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.')}\n- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 3줄.`;
-  const text = await gem(gcfg, prompt, { tier: (c.tier && c.tier.chat) || 'default' });
+  // 폰 알림은 빨리 써야 해서(아이폰이 오래 안 기다려 줌) '빠름' 모델로
+  const text = await gem(gcfg, prompt, quick ? { tier: 'quick', ms: 25000 } : { tier: (c.tier && c.tier.chat) || 'default' });
   const lines = text.replace(/\*[^*\n]+\*/g, '').split('\n')
     .map(l => l.trim().replace(/^\[[0-9: \-]+\]\s*/, '').replace(new RegExp('^' + ai.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[:：]\\s*'), '').replace(/^["“”]+|["“”]+$/g, '').trim())
     .filter(l => l && !/^\([^()]*\)$/.test(l)).slice(0, 3);

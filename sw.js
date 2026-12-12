@@ -2,7 +2,7 @@
    - _blob/<id> 주소로 요청한 사진·글꼴을 IndexedDB에서 꺼내 보여 줌
    - 앱 파일을 저장해 두어 인터넷이 약해도 열리게 함
    - 폰 알림(Web Push)이 오면 캐릭터 메시지를 만들어 대화에 넣고 알림으로 보여 줌 */
-importScripts('today.js?v=9');  // 고치면 숫자를 올려서 새 파일을 받게 함
+importScripts('today.js?v=10');  // 고치면 숫자를 올려서 새 파일을 받게 함
 const SHELL = 'bbo-shell-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -72,29 +72,38 @@ self.addEventListener('fetch', e => {
 async function tellPages() {
   for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ type: 'bbo-docs' });
 }
+/* 폰 알림
+   아이폰은 알림이 오면 앱을 아주 잠깐만 깨워 줘요. 그 안에 알림을 못 띄우면 그냥 꺼 버려서
+   (그리고 몇 번 반복되면 알림 구독 자체를 끊어 버려서) 아무것도 안 와요.
+   그래서 답장을 기다리는 건 최대 7초까지만. 그 안에 오면 그 말로, 아니면 먼저 짧은 알림을 띄우고
+   답장이 다 써지면 그 알림을 진짜 말로 바꿔요. */
 self.addEventListener('push', e => {
   let data = {};
   try { data = e.data ? e.data.json() : {}; } catch { data = { body: e.data && e.data.text() }; }
   e.waitUntil((async () => {
     const T = self.bboToday;
-    let msg = null;
-    try {
-      if (data.kind === 'morning') await T.refreshDaily(store, kv).catch(() => {});
-      msg = await T.sunMessage(store, kv, { morning: data.kind === 'morning', night: data.kind === 'night' });
-      if (msg) await tellPages();
-    } catch (er) { /* 키가 없거나 Gemini가 안 되면 기본 문구로 */ }
     const cfg = (await store.get('data/users/local/config').catch(() => null)) || {};
-    const title = (msg && msg.title) || data.title || cfg.ai_name || 'bbo';
-    // 카톡처럼 말풍선 하나에 알림 하나씩, 조금씩 간격을 두고 보냄
-    const lines = String((msg && msg.body) || data.body || '메시지가 왔어요 ♡').split('\n').map(x => x.trim()).filter(Boolean);
     const t0 = Date.now();
-    for (let i = 0; i < lines.length; i++) {
-      if (i) await new Promise(r => setTimeout(r, 1500));
-      await self.registration.showNotification(title, {
-        body: lines[i], icon: 'icon-192-v2.png', badge: 'icon-192-v2.png', tag: 'bbo-' + t0 + '-' + i,
-        timestamp: Date.now(), data: { url: './?from=push' },
-      });
-    }
+    const show = (title, lines) => Promise.all(lines.map((ln, i) => self.registration.showNotification(title, {
+      body: ln, icon: 'icon-192-v2.png', badge: 'icon-192-v2.png', tag: 'bbo-' + t0 + '-' + i,
+      timestamp: Date.now() + i, data: { url: './?from=push' },
+    })));
+    const job = (async () => {
+      if (data.kind === 'morning') await Promise.race([T.refreshDaily(store, kv).catch(() => {}), new Promise(r => setTimeout(r, 3000))]);
+      const m = await T.sunMessage(store, kv, { morning: data.kind === 'morning', night: data.kind === 'night', quick: true });
+      if (m) tellPages().catch(() => {});
+      return m;
+    })().catch(() => null);
+    const msg = await Promise.race([job, new Promise(r => setTimeout(() => r('late'), 7000))]);
+    const name = cfg.ai_name || 'bbo';
+    const linesOf = m => String((m && m.body) || '').split('\n').map(x => x.trim()).filter(Boolean);
+    if (msg && msg !== 'late') { await show(msg.title || name, linesOf(msg)); return; }
+    if (msg === null) { await show(name, [data.body || '메시지가 왔어요 ♡']); return; }
+    // 늦는 중: 먼저 하나 띄워 두고, 다 써지면 바꿔치기
+    await show(name, [data.body || '메시지가 왔어요 ♡']);
+    const m2 = await job;
+    const L = linesOf(m2);
+    if (L.length) await show(m2.title || name, L);
   })());
 });
 self.addEventListener('notificationclick', e => {
