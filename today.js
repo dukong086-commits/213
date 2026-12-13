@@ -18,7 +18,7 @@ function stamp(d = new Date()) {
 const today = () => stamp().slice(0, 10);
 
 /* ---------- Gemini (서비스 워커에서도 쓰는 작은 버전) ---------- */
-async function gem(cfg, prompt, { json = false, tier = 'default', ms = 45000 } = {}) {
+async function gem(cfg, prompt, { json = false, tier = 'default' } = {}) {
   const keys = [cfg && cfg.freeKey, cfg && cfg.paidKey].filter(Boolean);
   if (!keys.length) throw new Error('no_key');
   const m = (cfg.models || {});
@@ -26,13 +26,9 @@ async function gem(cfg, prompt, { json = false, tier = 'default', ms = 45000 } =
   const body = { contents: [{ role: 'user', parts: [{ text: String(prompt) }] }], generationConfig: json ? { responseMimeType: 'application/json' } : {} };
   let last;
   for (const key of keys) {
-    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), ms);
-    let r;
-    try {
-      r = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: ac.signal,
-      });
-    } finally { clearTimeout(tm); }
+    const r = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body),
+    });
     if (r.ok) {
       const j = await r.json();
       const text = (j?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought && p.text).map(p => p.text).join('');
@@ -115,11 +111,10 @@ async function refreshDaily(store, kv, { force = false } = {}) {
 
 /* ---------- 알림 메시지 (서비스 워커에서 씀) ---------- */
 const wLine = w => `${w.desc || ''} ${w.temp ?? ''}° (최저 ${w.lo ?? '?'}° / 최고 ${w.hi ?? '?'}°${w.pop != null ? ', 비 올 확률 ' + w.pop + '%' : ''})`;
-async function sunMessage(store, kv, { morning = false, night = false, quick = false, later = false } = {}) {
+async function sunMessage(store, kv, { morning = false, night = false } = {}) {
   const gcfg = await kv.get('gemini');
   const c = (await store.get(BASE + '/config')) || {};
-  if (!gcfg || !(gcfg.freeKey || gcfg.paidKey)) throw new Error('Gemini 키가 없음');
-  if (!c.ai_name) throw new Error('캐릭터 설정이 없음');
+  if (!gcfg || !(gcfg.freeKey || gcfg.paidKey) || !c.ai_name) return null;
   const ai = c.ai_name, user = c.user_name || '나';
   const nm = s => String(s || '').split('{ai}').join(ai).split('{user}').join(user);
   const mem = (await store.get(BASE + '/memory')) || {};
@@ -137,32 +132,21 @@ async function sunMessage(store, kv, { morning = false, night = false, quick = f
   const hist = msgs.map(m => `[${m.at.slice(5, 16).replace('T', ' ')}] ${m.from === 'ai' ? ai : user}: ${m.text || '(사진)'}`).join('\n');
   const now = stamp();
   let ctx = '';
-  if (morning && !later) {
+  if (morning) {
     const D = (await store.get('daily/' + now.slice(0, 10))) || {};
     if (D.weather) ctx += `# 오늘 ${D.place || ''} 날씨\n${wLine(D.weather)}\n\n`;
     if (D.fortune) ctx += `# ${user}의 오늘 별자리 운세 (${D.fortune.sign})\n${D.fortune.rank}위 — ${D.fortune.text}\n\n`;
   }
   const prompt = parts.join('\n\n') + '\n\n' +
-    (later
-      ? nm('이 메시지는 미리 써 두었다가 나중에 {ai}이(가) 먼저 연락할 때 보내질 거야. 언제 보내질지 모르니 정확한 시각·요일·날씨는 말하지 말고, 최근 대화를 자연스럽게 이어 가거나 {user}의 안부를 챙기는 말로 써.\n')
-      : nm(`지금은 ${now.slice(0, 10)} ${now.slice(11, 16)}. 마지막으로 대화한 뒤 ${gapH >= 24 ? Math.round(gapH / 24) + '일' : Math.max(1, Math.round(gapH)) + '시간'}쯤 지났어.\n`)) +
+    nm(`지금은 ${now.slice(0, 10)} ${now.slice(11, 16)}. 마지막으로 대화한 뒤 ${gapH >= 24 ? Math.round(gapH / 24) + '일' : Math.max(1, Math.round(gapH)) + '시간'}쯤 지났어.\n`) +
     nm(morning ? '아침이야. {ai}이(가) 먼저 {user}에게 아침 인사를 보내. 오늘 날씨나 운세를 자연스럽게 챙겨 줘도 좋아.\n\n' : night ? '새벽이야. {ai}이(가) {user}에게 잘 자라는 다정한 메시지를 보내. 아직 안 자고 있으면 얼른 자라고 챙겨 주고, 오늘 하루 있었던 일에 자연스럽게 이어지게.\n\n' : '{ai}이(가) 먼저 {user}에게 메신저를 보내. 지금 시간대와 마지막 대화 흐름에 자연스럽게 이어지게.\n\n') +
     ctx + `# 기억\n${mem.summary || '(아직 없음)'}\n\n# 최근 대화\n${hist || '(없음)'}\n\n` +
     `# 쓰는 법\n${nm(pr.chat || '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.')}\n- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 3줄.`;
-  // 폰 알림은 빨리 써야 해서(아이폰이 오래 안 기다려 줌) '빠름' 모델로
-  const text = await gem(gcfg, prompt, quick ? { tier: 'quick', ms: 25000 } : { tier: (c.tier && c.tier.chat) || 'default' });
+  const text = await gem(gcfg, prompt, { tier: (c.tier && c.tier.chat) || 'default' });
   const lines = text.replace(/\*[^*\n]+\*/g, '').split('\n')
     .map(l => l.trim().replace(/^\[[0-9: \-]+\]\s*/, '').replace(new RegExp('^' + ai.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[:：]\\s*'), '').replace(/^["“”]+|["“”]+$/g, '').trim())
     .filter(l => l && !/^\([^()]*\)$/.test(l)).slice(0, 3);
-  if (!lines.length) throw new Error('빈 답장');
-  if (later) return { title: ai, lines };
-  return saveSun(store, lines);
-}
-/* 알림으로 보낸 말을 채팅에도 남기기 */
-async function saveSun(store, lines) {
-  const c = (await store.get(BASE + '/config')) || {};
-  const ai = c.ai_name || 'bbo';
-  const now = stamp();
+  if (!lines.length) return null;
   const out = lines.map(b => ({ id: 'a' + Date.now().toString(16) + Math.random().toString(16).slice(2, 6), from: 'ai', text: b, at: now, sun: true }));
   const dk = BASE + '/chat/days/' + now.slice(0, 10);
   const day = (await store.get(dk)) || { date: now.slice(0, 10), msgs: [] };
@@ -173,28 +157,7 @@ async function saveSun(store, lines) {
   return { title: ai, body: lines.join('\n'), lines, photo: c.ai_photo || '' };
 }
 
-/* 알림용 말을 미리 써 두기 (sun·morning·night 하나씩). 알림이 오면 기다릴 필요 없이 바로 띄워요 */
-let prefilling = null;
-function prefillSun(store, kv) {
-  if (prefilling) return prefilling;
-  prefilling = (async () => {
-    const q = (await kv.get('sunQ')) || {};
-    let made = 0;
-    for (const k of ['sun', 'morning', 'night']) {
-      const it = q[k];
-      if (it && it.lines && it.lines.length && Date.now() - (it.made || 0) < 8 * 3600e3) continue; // 8시간 지나면 최근 대화로 새로 써요
-      try {
-        const m = await sunMessage(store, kv, { morning: k === 'morning', night: k === 'night', later: true });
-        q[k] = { lines: m.lines, made: Date.now() }; made++;
-        await kv.set('sunQ', q);
-      } catch (e) { await kv.set('sunQErr', String(e && e.message || e)); break; }
-    }
-    return made;
-  })().finally(() => { prefilling = null; });
-  return prefilling;
-}
-
-g.bboToday = { stamp, today, gem, fetchWeather, placeName, refreshDaily, sunMessage, saveSun, prefillSun, DEFAULT_PLACE, ranksFor };
+g.bboToday = { stamp, today, gem, fetchWeather, placeName, refreshDaily, sunMessage, DEFAULT_PLACE, ranksFor };
 
 /* =================== 여기부터 페이지에서만 =================== */
 if (typeof document === 'undefined') return;
@@ -288,7 +251,7 @@ function showPushConfig(conf) {
 <p style="color:#c33">이 글은 비밀번호처럼 다뤄 주세요. 다른 사람에게 보여 주지 마세요.</p>
 <textarea readonly rows="5"></textarea>
 <div class="row"><button data-a="test">이 기기에서 시험 알림</button><button class="pri" data-a="copy">복사</button></div>
-<div class="row"><button data-a="close">닫기</button></div><div class="msg"></div><p class="plog" style="margin-top:10px;font-size:12px;opacity:.7"></p></div>`;
+<div class="row"><button data-a="close">닫기</button></div><div class="msg"></div></div>`;
     const st = document.createElement('style');
     st.textContent = `#pushOv{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.5 Pretendard,-apple-system,sans-serif}
 #pushOv .box{background:light-dark(#fff,#24262a);color:light-dark(#191919,#ececec);border-radius:16px;max-width:440px;width:100%;max-height:90vh;overflow:auto;padding:20px}
@@ -305,18 +268,6 @@ function showPushConfig(conf) {
     });
   }
   o.querySelector('textarea').value = conf;
-  // 마지막으로 폰에 알림이 도착한 기록
-  (async () => {
-    const L = await window.__bbo.kvGet('pushLog').catch(() => null);
-    const el = o.querySelector('.plog'); if (!el) return;
-    if (!L) { el.textContent = '마지막 알림 기록: 아직 정해진 시간 알림이 이 폰에 도착한 적이 없어요.'; return; }
-    const d = new Date(L.at);
-    el.textContent = `마지막 알림 기록: ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} 도착 · ${L.st}${L.ms ? ` (${(L.ms / 1000).toFixed(1)}초)` : ''}`;
-    const Q = (await window.__bbo.kvGet('sunQ').catch(() => null)) || {};
-    const n = ['sun', 'morning', 'night'].filter(k => Q[k] && Q[k].lines && Q[k].lines.length).length;
-    const er = await window.__bbo.kvGet('sunQErr').catch(() => null);
-    el.textContent += ` · 미리 써 둔 말 ${n}/3${n < 3 && er ? ' (못 쓴 이유: ' + er + ')' : ''}`;
-  })();
   o.querySelector('.msg').textContent = '';
   o.style.display = 'flex';
 }
@@ -329,13 +280,9 @@ document.addEventListener('click', e => {
 });
 
 /* 앱이 열려 있을 때: 처음, 다시 볼 때, 30분마다 */
-/* 알림용 말을 미리 써 두라고 알림 담당(서비스 워커)에게 부탁 */
-async function prefill() {
-  try { const reg = await navigator.serviceWorker.ready; (navigator.serviceWorker.controller || reg.active)?.postMessage({ type: 'bbo-prefill' }); } catch (e) {}
-}
-function start() { if (!window.__bbo) return setTimeout(start, 500); setTimeout(() => refresh(false), 1500); setTimeout(prefill, 6000); }
+function start() { if (!window.__bbo) return setTimeout(start, 500); setTimeout(() => refresh(false), 1500); }
 start();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(false); setTimeout(prefill, 4000); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(false); });
 setInterval(() => { if (!document.hidden) refresh(false); }, 30 * 60e3);
 // 알림을 눌러 열었으면 주소의 ?from=push 를 지움
 if (location.search.includes('from=push')) history.replaceState(null, '', location.pathname);
